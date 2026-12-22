@@ -68,11 +68,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // The script below sets the theme on <html> before React arrives.
     <html lang="en" className={`${latin.variable} ${latinExt.variable}`} suppressHydrationWarning>
-      <head>
+      {/* No <head> of our own: Netlify adds a line there, and React would throw the server's page away over it. */}
+      <body>
         <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
         <link rel="preconnect" href="https://s4.anilist.co" />
-      </head>
-      <body>
         <Intro />
         <PrefsProvider>
           <ListProvider>
