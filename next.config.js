@@ -51,27 +51,15 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // `npm run fast` builds next to the dev server instead of on top of it.
+  distDir: process.env.ANNIE_DIST || '.next',
   experimental: {
     // Keep visited routes warm in the client router cache so back/forward and
     // re-taps feel instant instead of refetching every time.
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 300,
+      static: 1800,
     },
-  },
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 's4.anilist.co',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.myanimelist.net',
-        pathname: '/**',
-      },
-    ],
   },
   webpack: (config) => {
     config.resolve.symlinks = false;

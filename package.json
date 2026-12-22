@@ -6,17 +6,16 @@
     "dev": "node --require ./next.config.js ./node_modules/next/dist/bin/next dev",
     "build": "node --require ./next.config.js ./node_modules/next/dist/bin/next build",
     "start": "next start",
+    "fast": "node fast.mjs",
     "lint": "next lint"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.0",
-    "framer-motion": "^12.38.0",
     "lucide-react": "^0.309.0",
     "next": "^14.1.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "sonner": "^2.0.7"
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

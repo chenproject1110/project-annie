@@ -1,75 +1,90 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
-import { Toaster } from 'sonner';
+import localFont from 'next/font/local';
 import './globals.css';
-import { Navbar } from '@/components/Navbar';
-import { BottomNav } from '@/components/BottomNav';
+import { Dock } from '@/components/Dock';
+import { Intro } from '@/components/Intro';
+import { Pages } from '@/components/Pages';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
-import { TitleLanguageProvider } from '@/context/TitleLanguageContext';
-import { TrackingProvider } from '@/context/TrackingContext';
-import { ThemeProvider } from '@/context/ThemeContext';
-import { SettingsProvider } from '@/context/SettingsContext';
+import { SheetProvider } from '@/components/Sheet';
+import { SlowNote } from '@/components/Slow';
+import { Toaster } from '@/components/Toaster';
+import { TopBar } from '@/components/TopBar';
+import { ListProvider } from '@/context/ListContext';
+import { PrefsProvider, prefsScript } from '@/context/PrefsContext';
 
-// Runs before paint to set theme + minimal-mode classes, preventing a flash.
-const themeScript = `(function(){try{var t=localStorage.getItem('annie_theme');if(t==='light'){document.documentElement.classList.add('light');}var s=localStorage.getItem('annie_settings');if(s&&JSON.parse(s).minimal){document.documentElement.classList.add('minimal');}}catch(e){}})();`;
-
-const inter = Inter({ subsets: ['latin'] });
+// Two files instead of Google's 120; see app/fonts/README.md.
+const latin = localFont({
+  src: './fonts/mplus1-latin.woff2',
+  weight: '100 900',
+  variable: '--font-latin',
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: 'unicode-range',
+      value:
+        'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+    },
+  ],
+});
+/** Macrons and other accents, for romaji and studio names. Only fetched when a page needs one. */
+const latinExt = localFont({
+  src: './fonts/mplus1-latin-ext.woff2',
+  weight: '100 900',
+  variable: '--font-latin-ext',
+  adjustFontFallback: false,
+  preload: false,
+  declarations: [
+    {
+      prop: 'unicode-range',
+      value:
+        'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF',
+    },
+  ],
+});
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0a0a0a',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#e4ebed' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a1013' },
+  ],
 };
 
 export const metadata: Metadata = {
-  title: 'PROJECT ANNIE - Anime Discovery',
-  description:
-    'Discover anime from Winter 2013 to upcoming seasons. Powered by AniList.',
-  keywords: ['anime', 'discovery', 'anilist', 'seasons'],
+  title: 'ANNIE',
+  description: 'This week’s anime, every season since 2013, and your own list. Powered by AniList.',
+  keywords: ['anime', 'schedule', 'anilist', 'seasons'],
   applicationName: 'ANNIE',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'ANNIE',
   },
-  icons: {
-    icon: '/icon.svg',
-    apple: '/apple-touch-icon.png',
-  },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The script below sets the theme on <html> before React arrives.
+    <html lang="en" className={`${latin.variable} ${latinExt.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
+        <link rel="preconnect" href="https://s4.anilist.co" />
       </head>
-      <body className={`${inter.className} bg-bg text-fg antialiased`}>
-        <ThemeProvider>
-        <SettingsProvider>
-        <TitleLanguageProvider>
-        <TrackingProvider>
-          <Navbar />
-          {children}
-          {/* Spacer so fixed bottom nav never covers page content on mobile */}
-          <div className="h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:hidden" aria-hidden />
-          <BottomNav />
-          <ServiceWorkerRegister />
-          <Toaster
-            position="bottom-center"
-            toastOptions={{
-              className: 'border-line/10 bg-surface text-fg',
-            }}
-          />
-        </TrackingProvider>
-        </TitleLanguageProvider>
-        </SettingsProvider>
-        </ThemeProvider>
+      <body>
+        <Intro />
+        <PrefsProvider>
+          <ListProvider>
+            <SheetProvider dock={<Dock />}>
+              <TopBar />
+              <Pages>{children}</Pages>
+            </SheetProvider>
+            <SlowNote />
+            <Toaster />
+          </ListProvider>
+        </PrefsProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

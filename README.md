@@ -1,29 +1,33 @@
-# PROJECT ANNIE
+# ANNIE
 
-A desktop-first Anime Discovery Platform built with Next.js, TypeScript, and Tailwind CSS.
+This week's anime, every season since 2013, and your own list. Built with
+Next.js, TypeScript and Tailwind CSS, with data from AniList.
 
 ## Features
 
-- 🎯 **Bias-Free Discovery**: No ratings displayed - pure exploration
-- 📅 **Seasonal Browsing**: Browse anime from Winter 2013 to upcoming seasons
-- 🎨 **Modern UI**: Clean, responsive design with smooth hover effects and purple theme
-- 🚀 **Powered by AniList**: Real-time data from the AniList GraphQL API
-- 🎵 **Theme Songs**: OP/ED data from AnimeThemes, with MyAnimeList as a fallback
-- 👤 **Accounts & Tracking**: User profiles and watch tracking via Supabase
-- 🔗 **Shareable URLs**: Filter state preserved in URL parameters
-- 📺 **Comprehensive Details**: Detailed anime pages with cast, relations, and broadcast schedules
-- 🌏 **Multiple Timezones**: GMT+8 for main grid, JST for detail pages
-- ⚡ **Instant Feedback**: Loading skeletons for smooth navigation
-- 🔍 **Complete Catalog**: Fetches all anime per season (not just top 50)
+- **Home**: this week as seven days that fold and unfold, a countdown to your next episode, where you left off, the top anime of the
+  season and the year, and what's coming: next season, or movies by release date.
+- **Seasons**: every season from Winter 2013, with format, genre and studio filters kept in the link.
+  **Swipe through** goes over one a poster at a time: right to plan, left to skip.
+- **Explore**: search titles in English, romaji or Japanese as you type, whatever language they're shown in,
+  plus characters, voice actors and studios. Typos are fine. So are moods and
+  lengths, like "short and cozy". **Surprise me** picks something when you can't.
+- **Library**: what to watch next, your list with your private notes, what you tend to watch, and
+  **your year in anime**, which makes a poster to share.
+- **Show sheet**: a show opens out of its artwork, over the page you're on. Pull it down to put it back.
+  Long series come with a **watch order**.
+- **No ratings anywhere.** Judge by art, not by numbers.
+- **Works without an account**: the list is kept on the device until you sign in, then can be moved over.
+- **Import** from AniList or a MyAnimeList export.
+- **People** (`/admin`): the super admin makes accounts, resets passwords and removes accounts here.
 
 ## Tech Stack
 
 - **Framework**: Next.js 14 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
-- **Animation**: Framer Motion
+- **Motion**: a small spring engine in `lib/motion.ts`
 - **Icons**: Lucide React
-- **Toasts**: Sonner
 - **Auth & Database**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
 - **Data Sources**: AniList GraphQL API, AnimeThemes API, MyAnimeList API v2
 
@@ -43,14 +47,22 @@ A desktop-first Anime Discovery Platform built with Next.js, TypeScript, and Tai
    NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 
-   # MyAnimeList (optional — fallback source for OP/ED theme data)
+   # The super admin (optional, needed for the People page)
+   ADMIN_EMAIL=the-email-you-sign-in-with
+   SUPABASE_SECRET_KEY=your-supabase-secret-key
+
+   # MyAnimeList (optional — sharper covers, and a fallback for OP/ED theme data)
    MAL_CLIENT_ID=your-mal-client-id
    ```
 
    AniList and AnimeThemes require no credentials. If the Supabase variables
    are missing, account features are disabled but the rest of the app still
-   works. If `MAL_CLIENT_ID` is missing, theme data simply falls back to
-   AnimeThemes only.
+   works. If `MAL_CLIENT_ID` is missing, theme data comes from
+   AnimeThemes only, and the few covers AniList only has small stay soft.
+
+   `SUPABASE_SECRET_KEY` opens everything in the Supabase project. It is only read on the
+   server (`lib/admin.ts`): never give it a `NEXT_PUBLIC_` name, and never commit it. The older
+   `service_role` key works in its place.
 
 3. **Run the development server:**
    ```bash
@@ -60,37 +72,49 @@ A desktop-first Anime Discovery Platform built with Next.js, TypeScript, and Tai
 4. **Open your browser:**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
+The development server builds pages while you use them, so moving around in it
+is slower than the real site. To see the real speed, run `npm run fast` and
+open [http://localhost:3001](http://localhost:3001).
+
 ## Project Structure
 
 ```
-├── app/
-│   ├── layout.tsx          # Root layout
-│   ├── page.tsx            # Home page with anime grid
-│   ├── browse/            # Browse / season grid
-│   ├── anime/[id]/        # Anime detail pages
-│   ├── login/            # Auth pages
-│   ├── profile/         # User profile
-│   └── api/
-│       ├── profile/      # Supabase-backed profile route
-│       └── tracking/    # Supabase-backed watch tracking route
-├── components/           # UI components (AnimeCard, SearchBar, etc.)
-└── lib/
-    ├── anilist.ts        # AniList GraphQL client (listings, search)
-    ├── anilist-detail.ts # AniList detail-page queries
-    ├── jikan.ts          # AnimeThemes + MAL v2 theme-song client
-    └── supabase/         # Supabase browser & server clients
+├── app/                  # Pages and API routes
+│   ├── page.tsx          # Home
+│   ├── browse/           # Seasons
+│   ├── search/           # Explore
+│   ├── profile/          # Library
+│   ├── year/             # Your year in anime
+│   ├── anime/[id]/       # A show as a page of its own (shared links, refresh)
+│   ├── character|staff|studio/[id]/
+│   ├── settings/ import/ login/
+│   ├── admin/            # People: accounts, for the super admin
+│   └── api/              # week, anime, titles, tracking, profile, admin
+├── components/
+│   ├── Home.tsx          # The week, then the sections under it
+│   ├── Week.tsx, Ranks.tsx  # The folding week and top lists, both on lib/useFold.ts
+│   ├── Pages.tsx         # The glide from one page to the next
+│   ├── Keep.tsx          # Lets things leave the page as smoothly as they came
+│   ├── Intro.tsx         # The opening
+│   ├── Sheet.tsx         # Opens a show out of its artwork, and lands it in the next page's Back button
+│   ├── BackLink.tsx      # That Back button
+│   ├── Surprise.tsx      # The spinning covers
+│   ├── Year.tsx          # A year as four folding seasons
+│   ├── YearPoster.tsx    # The same year as a picture, drawn by lib/poster.ts
+│   ├── Tonight.tsx       # The countdown on Home
+│   ├── Deck.tsx          # Swiping through a season
+│   ├── WatchOrder.tsx    # A series in order, from lib/series.ts
+│   ├── ShowBody.tsx      # What the sheet and the show page both contain
+│   └── Cover.tsx         # Artwork and grid tiles
+├── context/
+│   ├── ListContext.tsx   # The user's list: Supabase, or this device
+│   └── PrefsContext.tsx  # Theme, title language, time zone
+└── lib/                  # AniList, moods, theme songs, Supabase, motion, time
 ```
-
-## Usage
-
-- Use the **Year** dropdown to select a year (2013 to next year)
-- Click on **Season** buttons to filter anime by season (Winter, Spring, Summer, Fall)
-- Hover over anime cards to see title, studio, genres, and description
-- Share your current view by copying the URL (filters are in the query params)
 
 ## APIs
 
-The app integrates four external services:
+The app integrates five external services:
 
 ### AniList GraphQL API
 - **Endpoint:** `https://graphql.anilist.co`
@@ -100,6 +124,16 @@ The app integrates four external services:
   episodes, studio, cast, relations, broadcast schedule
 - **Sort order:** Always sorted by popularity (descending)
 - **Clients:** `lib/anilist.ts`, `lib/anilist-detail.ts`
+- **Limit:** 30 questions a minute per connection for now, normally 90. So the 3,000 best-known titles come
+  from `/api/titles`, which asks AniList once a day, and searching those (`lib/fuzzy.ts`) asks it nothing.
+  `lib/titles.json` is the copy to fall back on. `lib/everything.ts` brings up to 200 works in one question.
+
+### Kitsu API
+- **Endpoint:** `https://kitsu.io/api/edge`
+- **Auth:** None
+- **Used for:** Finding what a misspelled search meant. AniList needs the exact
+  spelling; Kitsu doesn't, and it knows each show's AniList id
+- **Client:** `lib/useSearch.ts`
 
 ### AnimeThemes API
 - **Endpoint:** `https://api.animethemes.moe`
@@ -111,14 +145,16 @@ The app integrates four external services:
 ### MyAnimeList API v2
 - **Endpoint:** `https://api.myanimelist.net/v2`
 - **Auth:** `X-MAL-CLIENT-ID` header (`MAL_CLIENT_ID` env var)
-- **Used for:** Fallback source for OP/ED theme data when AnimeThemes has no match
-- **Client:** `lib/jikan.ts`
+- **Used for:** Fallback source for OP/ED theme data when AnimeThemes has no match,
+  and a larger copy of the artwork when AniList only has a 230 px cover
+- **Clients:** `lib/jikan.ts`, `lib/sharpen.ts` (matches the two pictures and blends them)
 
 ### Supabase
 - **Auth:** `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - **Used for:** User authentication, profiles, and watch tracking
 - **Clients:** `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server),
-  consumed by the `app/api/profile` and `app/api/tracking` routes
+  consumed by the `app/api/profile` and `app/api/tracking` routes, and `lib/admin.ts` with
+  `SUPABASE_SECRET_KEY` for `app/api/admin`
 
 ## License
 

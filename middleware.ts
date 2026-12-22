@@ -1,72 +1,56 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED_PAGES = ['/profile'];
-const PROTECTED_API = ['/api/tracking', '/api/profile'];
+/** Supabase's client keeps retrying a dead server; nobody should wait that long to hear a save failed. */
+const PATIENCE = 3000;
 
+/**
+ * Refreshes the sign-in cookie and guards the APIs that write to an account.
+ * Pages never come through here: they're open to everyone, and asking the account
+ * server first added up to a second to every page change. The browser keeps its
+ * own sign-in fresh.
+ */
 export async function middleware(request: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const deny = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  if (!supabaseUrl || !supabaseKey) {
-    const { pathname } = request.nextUrl;
+  const signedIn = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
+  if (!url || !key || !signedIn) return deny();
 
-    if (PROTECTED_PAGES.some((p) => pathname.startsWith(p))) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/login';
-      return NextResponse.redirect(url);
-    }
-    if (PROTECTED_API.some((p) => pathname.startsWith(p))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    return NextResponse.next();
-  }
-
-  let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    supabaseUrl,
-    supabaseKey,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
       },
-    }
-  );
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const user = await Promise.race([
+    supabase.auth.getUser().then(
+      ({ data, error }) => (error?.name === 'AuthRetryableFetchError' ? 'unreachable' : data.user),
+      () => 'unreachable' as const,
+    ),
+    new Promise<'unreachable'>((resolve) => {
+      late = setTimeout(() => resolve('unreachable'), PATIENCE);
+    }),
+  ]);
+  clearTimeout(late);
 
-  const { pathname } = request.nextUrl;
-
-  if (!user && PROTECTED_PAGES.some((p) => pathname.startsWith(p))) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(url);
+  if (user === 'unreachable') {
+    return NextResponse.json({ error: 'Account server unavailable' }, { status: 503 });
   }
-
-  if (!user && PROTECTED_API.some((p) => pathname.startsWith(p))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  return supabaseResponse;
+  if (!user) return deny();
+  return response;
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ['/api/tracking/:path*', '/api/profile/:path*'],
 };

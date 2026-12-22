@@ -1,97 +1,56 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { type Season, getAnimeSeasonNow } from '@/lib/anilist';
-import { AnimeGridWrapper } from '@/components/AnimeGridWrapper';
-import {
-  JapandiBrowseAnimeGrid,
-  JapandiBrowseGridSkeleton,
-} from '@/components/JapandiBrowseAnimeGrid';
+import { fetchAnime, getAnimeSeasonNow, toShow } from '@/lib/anilist';
+import { readView, seasonLabel, type SeasonQuery, type SeasonView } from '@/lib/seasons';
+import { Blank } from '@/components/Blank';
+import { Covers } from '@/components/Cover';
+import { SeasonBar } from '@/components/SeasonBar';
 
 /** Allow long seasonal fetches on serverless hosts that support it. */
 export const maxDuration = 120;
 
-export const metadata: Metadata = {
-  title: 'Browse — PROJECT ANNIE',
-  description: 'Browse anime by season and year. Powered by AniList.',
-};
-
-interface SearchParams {
-  year?: string;
-  season?: string;
-  focus?: string;
-  genres?: string;
-  formats?: string;
-  studio?: string;
+interface PageProps {
+  searchParams: SeasonQuery;
 }
 
-function isValidSeason(season: string | undefined): season is Season {
-  return season === 'WINTER' || season === 'SPRING' || season === 'SUMMER' || season === 'FALL';
+export function generateMetadata({ searchParams }: PageProps): Metadata {
+  const { season, year } = readView(searchParams);
+  return {
+    title: `${seasonLabel(season)} ${year} - ANNIE`,
+    description: `Anime from ${seasonLabel(season)} ${year}.`,
+  };
 }
 
-export default async function BrowsePage({ searchParams }: { searchParams: SearchParams }) {
-  const { season: currentSeason, year: currentYear } = getAnimeSeasonNow();
-
-  const year = searchParams.year ? parseInt(searchParams.year) : currentYear;
-  const season = isValidSeason(searchParams.season) ? searchParams.season : currentSeason;
-
-  const validYear = year >= 2013 && year <= currentYear + 1 ? year : currentYear;
-
-  const genres = searchParams.genres ? searchParams.genres.split(',').filter(Boolean) : [];
-  const formats = searchParams.formats ? searchParams.formats.split(',').filter(Boolean) : [];
-  const studio = searchParams.studio || undefined;
-
+export default function SeasonsPage({ searchParams }: PageProps) {
+  const view = readView(searchParams);
   return (
-    <main className="min-h-screen bg-bg">
-      <div className="mx-auto max-w-7xl px-8 py-4 sm:py-8">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl md:text-4xl font-bold text-fg tracking-tight">Browse by season</h1>
-          <p className="text-fg-muted text-sm sm:text-base mt-1">
-            Judge by Art, Not by Numbers.
-          </p>
-        </div>
-
-        <AnimeGridWrapper
-          currentYear={validYear}
-          currentSeason={season}
-          focusSearch={searchParams.focus === 'search'}
-        >
-          <div className="mb-4 sm:mb-6">
-            <h2 className="text-xl sm:text-2xl font-bold text-fg">
-              {season.charAt(0) + season.slice(1).toLowerCase()} {validYear}
-            </h2>
-            <p className="text-fg-muted text-sm sm:text-base mt-1">Sorted by Popularity</p>
-          </div>
-
-          <Suspense
-            key={`${validYear}-${season}-${genres.join(',')}-${formats.join(',')}-${studio ?? ''}`}
-            fallback={<JapandiBrowseGridSkeleton />}
-          >
-            <JapandiBrowseAnimeGrid
-              year={validYear}
-              season={season}
-              genres={genres}
-              formats={formats}
-              studio={studio}
-            />
-          </Suspense>
-        </AnimeGridWrapper>
-      </div>
-
-      <footer className="border-t border-line/10 mt-12 sm:mt-20">
-        <div className="mx-auto max-w-7xl px-8 py-4 sm:py-6 text-center text-fg-muted text-xs sm:text-sm">
-          <p>
-            Data provided by{' '}
-            <a
-              href="https://anilist.co"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-violet-400 hover:text-violet-300 transition-colors"
-            >
-              AniList
-            </a>
-          </p>
-        </div>
-      </footer>
+    <main className="page enter">
+      <SeasonBar view={view} now={getAnimeSeasonNow()}>
+        <Suspense fallback={<Blank count={24} />}>
+          <Grid view={view} />
+        </Suspense>
+      </SeasonBar>
     </main>
+  );
+}
+
+async function Grid({ view }: { view: SeasonView }) {
+  const { studio, ...rest } = view;
+  let shows;
+  try {
+    shows = (await fetchAnime({ ...rest, studio: studio ?? undefined })).map(toShow);
+  } catch {
+    return <p className="hint">AniList didn’t answer. Wait a minute, then reload the page.</p>;
+  }
+  const filtered = view.genres.length + view.formats.length > 0 || studio;
+  return (
+    <Covers
+      shows={shows}
+      empty={
+        filtered
+          ? 'Nothing in this season matches those filters. Try removing one.'
+          : 'AniList has nothing listed for this season yet.'
+      }
+    />
   );
 }

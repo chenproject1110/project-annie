@@ -1,7 +1,8 @@
 // AniList Character — detail + appearances (with the JP voice actor per title)
 
 import { cache } from 'react';
-import { anilistQuery, stripHtml } from './anilist';
+import { type AnimeStatus, stripHtml } from './anilist';
+import { everything } from './everything';
 
 export interface CharacterWork {
   mediaId: number;
@@ -9,6 +10,7 @@ export interface CharacterWork {
   cover: string;
   year: number | null;
   format: string | null;
+  status: AnimeStatus | null;
   role: string | null;
   vaId: number | null;
   vaName: string | null;
@@ -25,11 +27,10 @@ export interface CharacterDetail {
   works: CharacterWork[];
 }
 
-const PER_PAGE = 25;
-const MAX_PAGES = 12;
+const MAX_PAGES = 16;
 
 const MEDIA_FIELDS = `
-  pageInfo { hasNextPage currentPage }
+  pageInfo { hasNextPage }
   edges {
     characterRole
     voiceActors(language: JAPANESE) { id name { full } image { large } }
@@ -40,32 +41,7 @@ const MEDIA_FIELDS = `
       title { romaji english }
       coverImage { extraLarge large }
       startDate { year }
-    }
-  }
-`;
-
-const CHARACTER_QUERY = `
-  query ($id: Int, $page: Int) {
-    Character(id: $id) {
-      id
-      name { full native }
-      image { large }
-      description(asHtml: false)
-      gender
-      age
-      media(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}) {
-        ${MEDIA_FIELDS}
-      }
-    }
-  }
-`;
-
-const CHARACTER_MEDIA_PAGE_QUERY = `
-  query ($id: Int, $page: Int) {
-    Character(id: $id) {
-      media(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}) {
-        ${MEDIA_FIELDS}
-      }
+      status
     }
   }
 `;
@@ -80,28 +56,22 @@ interface MediaEdge {
     title: { romaji: string; english: string | null };
     coverImage: { extraLarge: string | null; large: string | null };
     startDate: { year: number | null };
+    status: AnimeStatus | null;
   };
 }
 
 interface MediaConn {
-  pageInfo: { hasNextPage: boolean; currentPage: number };
+  pageInfo: { hasNextPage: boolean };
   edges: MediaEdge[];
 }
 
-interface CharacterResponse {
-  Character: {
-    id: number;
-    name: { full: string; native: string | null };
-    image: { large: string | null } | null;
-    description: string | null;
-    gender: string | null;
-    age: string | null;
-    media: MediaConn | null;
-  } | null;
-}
-
-interface CharacterMediaPageResponse {
-  Character: { media: MediaConn | null } | null;
+interface CharacterAbout {
+  id: number;
+  name: { full: string; native: string | null };
+  image: { large: string | null } | null;
+  description: string | null;
+  gender: string | null;
+  age: string | null;
 }
 
 function cleanDescription(raw: string): string {
@@ -115,29 +85,17 @@ function cleanDescription(raw: string): string {
 }
 
 async function fetchCharacterDetailUncached(id: number): Promise<CharacterDetail> {
-  const first = await anilistQuery<CharacterResponse>(CHARACTER_QUERY, { id, page: 1 });
-  const c = first.Character;
-  if (!c) throw new Error('Character not found');
-
-  let edges: MediaEdge[] = c.media?.edges ?? [];
-  let hasNext = c.media?.pageInfo?.hasNextPage ?? false;
-  let page = 1;
-
-  while (hasNext && page < MAX_PAGES) {
-    page += 1;
-    try {
-      const next = await anilistQuery<CharacterMediaPageResponse>(CHARACTER_MEDIA_PAGE_QUERY, {
-        id,
-        page,
-      });
-      const conn = next.Character?.media;
-      if (!conn) break;
-      edges = edges.concat(conn.edges);
-      hasNext = conn.pageInfo?.hasNextPage ?? false;
-    } catch {
-      break;
-    }
-  }
+  const found = await everything<CharacterAbout, MediaConn>({
+    type: 'Character',
+    id,
+    about: 'id name { full native } image { large } description(asHtml: false) gender age',
+    list: 'media(sort: START_DATE_DESC)',
+    each: MEDIA_FIELDS,
+    max: MAX_PAGES,
+  });
+  if (!found) throw new Error('Character not found');
+  const c = found.it;
+  const edges = found.pages.flatMap((p) => p.edges);
 
   const works: CharacterWork[] = edges
     .filter((e) => e.node.type === 'ANIME')
@@ -152,6 +110,7 @@ async function fetchCharacterDetailUncached(id: number): Promise<CharacterDetail
         cover: e.node.coverImage?.extraLarge || e.node.coverImage?.large || '',
         year: e.node.startDate?.year ?? null,
         format: e.node.format,
+        status: e.node.status,
         role: e.characterRole,
         vaId: va?.id ?? null,
         vaName: va?.name.full ?? null,

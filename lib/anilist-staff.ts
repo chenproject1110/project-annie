@@ -1,7 +1,8 @@
 // AniList Staff (voice actors) — detail + voiced works
 
 import { cache } from 'react';
-import { anilistQuery, stripHtml } from './anilist';
+import { type AnimeStatus, stripHtml } from './anilist';
+import { everything } from './everything';
 
 export interface StaffWork {
   mediaId: number;
@@ -9,6 +10,7 @@ export interface StaffWork {
   cover: string;
   year: number | null;
   format: string | null;
+  status: AnimeStatus | null;
   characterName: string | null;
   characterImage: string | null;
   role: string | null;
@@ -24,12 +26,10 @@ export interface StaffDetail {
   works: StaffWork[];
 }
 
-// AniList caps `characterMedia` at 25 edges per page, so we page through it.
-const PER_PAGE = 25;
 const MAX_PAGES = 16; // up to 400 roles — covers even very prolific actors
 
 const CHARACTER_MEDIA_FIELDS = `
-  pageInfo { hasNextPage currentPage }
+  pageInfo { hasNextPage }
   edges {
     characterRole
     characters { id name { full } image { large } }
@@ -40,32 +40,7 @@ const CHARACTER_MEDIA_FIELDS = `
       title { romaji english }
       coverImage { extraLarge large }
       startDate { year }
-    }
-  }
-`;
-
-const STAFF_QUERY = `
-  query ($id: Int, $page: Int) {
-    Staff(id: $id) {
-      id
-      name { full native }
-      image { large }
-      description(asHtml: false)
-      languageV2
-      primaryOccupations
-      characterMedia(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}) {
-        ${CHARACTER_MEDIA_FIELDS}
-      }
-    }
-  }
-`;
-
-const STAFF_MEDIA_PAGE_QUERY = `
-  query ($id: Int, $page: Int) {
-    Staff(id: $id) {
-      characterMedia(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}) {
-        ${CHARACTER_MEDIA_FIELDS}
-      }
+      status
     }
   }
 `;
@@ -84,28 +59,22 @@ interface CharacterMediaEdge {
     title: { romaji: string; english: string | null };
     coverImage: { extraLarge: string | null; large: string | null };
     startDate: { year: number | null };
+    status: AnimeStatus | null;
   };
 }
 
 interface CharacterMediaConn {
-  pageInfo: { hasNextPage: boolean; currentPage: number };
+  pageInfo: { hasNextPage: boolean };
   edges: CharacterMediaEdge[];
 }
 
-interface StaffResponse {
-  Staff: {
-    id: number;
-    name: { full: string; native: string | null };
-    image: { large: string | null } | null;
-    description: string | null;
-    languageV2: string | null;
-    primaryOccupations: string[] | null;
-    characterMedia: CharacterMediaConn | null;
-  } | null;
-}
-
-interface StaffMediaPageResponse {
-  Staff: { characterMedia: CharacterMediaConn | null } | null;
+interface StaffAbout {
+  id: number;
+  name: { full: string; native: string | null };
+  image: { large: string | null } | null;
+  description: string | null;
+  languageV2: string | null;
+  primaryOccupations: string[] | null;
 }
 
 /** AniList bios are markdown-ish; turn [label](url) into label and drop stray links. */
@@ -119,29 +88,17 @@ function cleanDescription(raw: string): string {
 }
 
 async function fetchStaffDetailUncached(id: number): Promise<StaffDetail> {
-  const first = await anilistQuery<StaffResponse>(STAFF_QUERY, { id, page: 1 });
-  const s = first.Staff;
-  if (!s) throw new Error('Staff not found');
-
-  let edges: CharacterMediaEdge[] = s.characterMedia?.edges ?? [];
-  let hasNext = s.characterMedia?.pageInfo?.hasNextPage ?? false;
-  let page = 1;
-
-  while (hasNext && page < MAX_PAGES) {
-    page += 1;
-    try {
-      const next = await anilistQuery<StaffMediaPageResponse>(STAFF_MEDIA_PAGE_QUERY, {
-        id,
-        page,
-      });
-      const conn = next.Staff?.characterMedia;
-      if (!conn) break;
-      edges = edges.concat(conn.edges);
-      hasNext = conn.pageInfo?.hasNextPage ?? false;
-    } catch {
-      break; // keep whatever we've collected so far
-    }
-  }
+  const found = await everything<StaffAbout, CharacterMediaConn>({
+    type: 'Staff',
+    id,
+    about: 'id name { full native } image { large } description(asHtml: false) languageV2 primaryOccupations',
+    list: 'characterMedia(sort: START_DATE_DESC)',
+    each: CHARACTER_MEDIA_FIELDS,
+    max: MAX_PAGES,
+  });
+  if (!found) throw new Error('Staff not found');
+  const s = found.it;
+  const edges = found.pages.flatMap((p) => p.edges);
 
   const works: StaffWork[] = edges
     .filter((e) => e.node.type === 'ANIME')
@@ -156,6 +113,7 @@ async function fetchStaffDetailUncached(id: number): Promise<StaffDetail> {
         cover: e.node.coverImage?.extraLarge || e.node.coverImage?.large || '',
         year: e.node.startDate?.year ?? null,
         format: e.node.format,
+        status: e.node.status,
         characterName: ch?.name.full ?? null,
         characterImage: ch?.image?.large ?? null,
         role: e.characterRole,

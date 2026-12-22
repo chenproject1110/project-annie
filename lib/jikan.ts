@@ -198,6 +198,20 @@ async function fetchFromMAL(malId: number): Promise<AnimeThemes | null> {
   }
 }
 
+/** Every poster MyAnimeList has for a show, its main one first. */
+export async function fetchMalPictures(malId: number): Promise<string[]> {
+  const clientId = process.env.MAL_CLIENT_ID;
+  if (!clientId) return [];
+  const response = await fetch(`${MAL_API_URL}/anime/${malId}?fields=main_picture,pictures`, {
+    headers: { 'X-MAL-CLIENT-ID': clientId },
+    next: { revalidate: 86400 },
+  });
+  if (!response.ok) return [];
+  const json: { main_picture?: { large?: string }; pictures?: { large?: string }[] } = await response.json();
+  const urls = [json.main_picture, ...(json.pictures ?? [])].map((p) => p?.large).filter((u): u is string => !!u);
+  return [...new Set(urls)];
+}
+
 export async function fetchAnimeThemes(malId: number | null): Promise<AnimeThemes | null> {
   if (!malId) return null;
 

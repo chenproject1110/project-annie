@@ -1,7 +1,8 @@
 // AniList Studio — name + the studio's anime (main works), newest first
 
 import { cache } from 'react';
-import { anilistQuery } from './anilist';
+import type { AnimeStatus } from './anilist';
+import { everything } from './everything';
 
 export interface StudioWork {
   mediaId: number;
@@ -9,6 +10,7 @@ export interface StudioWork {
   cover: string;
   year: number | null;
   format: string | null;
+  status: AnimeStatus | null;
   episodes: number | null;
 }
 
@@ -18,11 +20,10 @@ export interface StudioDetail {
   works: StudioWork[];
 }
 
-const PER_PAGE = 25;
-const MAX_PAGES = 12;
+const MAX_PAGES = 16;
 
 const MEDIA_FIELDS = `
-  pageInfo { hasNextPage currentPage }
+  pageInfo { hasNextPage }
   nodes {
     id
     type
@@ -31,28 +32,7 @@ const MEDIA_FIELDS = `
     title { romaji english }
     coverImage { extraLarge large }
     startDate { year }
-  }
-`;
-
-const STUDIO_QUERY = `
-  query ($id: Int, $page: Int) {
-    Studio(id: $id) {
-      id
-      name
-      media(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}, isMain: true) {
-        ${MEDIA_FIELDS}
-      }
-    }
-  }
-`;
-
-const STUDIO_MEDIA_PAGE_QUERY = `
-  query ($id: Int, $page: Int) {
-    Studio(id: $id) {
-      media(sort: START_DATE_DESC, page: $page, perPage: ${PER_PAGE}, isMain: true) {
-        ${MEDIA_FIELDS}
-      }
-    }
+    status
   }
 `;
 
@@ -64,42 +44,26 @@ interface MediaNode {
   title: { romaji: string; english: string | null };
   coverImage: { extraLarge: string | null; large: string | null };
   startDate: { year: number | null };
+  status: AnimeStatus | null;
 }
 
 interface MediaConn {
-  pageInfo: { hasNextPage: boolean; currentPage: number };
+  pageInfo: { hasNextPage: boolean };
   nodes: MediaNode[];
 }
 
-interface StudioResponse {
-  Studio: { id: number; name: string; media: MediaConn | null } | null;
-}
-
-interface StudioMediaPageResponse {
-  Studio: { media: MediaConn | null } | null;
-}
-
 async function fetchStudioDetailUncached(id: number): Promise<StudioDetail> {
-  const first = await anilistQuery<StudioResponse>(STUDIO_QUERY, { id, page: 1 });
-  const s = first.Studio;
-  if (!s) throw new Error('Studio not found');
-
-  let nodes: MediaNode[] = s.media?.nodes ?? [];
-  let hasNext = s.media?.pageInfo?.hasNextPage ?? false;
-  let page = 1;
-
-  while (hasNext && page < MAX_PAGES) {
-    page += 1;
-    try {
-      const next = await anilistQuery<StudioMediaPageResponse>(STUDIO_MEDIA_PAGE_QUERY, { id, page });
-      const conn = next.Studio?.media;
-      if (!conn) break;
-      nodes = nodes.concat(conn.nodes);
-      hasNext = conn.pageInfo?.hasNextPage ?? false;
-    } catch {
-      break;
-    }
-  }
+  const found = await everything<{ id: number; name: string }, MediaConn>({
+    type: 'Studio',
+    id,
+    about: 'id name',
+    list: 'media(sort: START_DATE_DESC, isMain: true)',
+    each: MEDIA_FIELDS,
+    max: MAX_PAGES,
+  });
+  if (!found) throw new Error('Studio not found');
+  const s = found.it;
+  const nodes = found.pages.flatMap((p) => p.nodes);
 
   // Dedupe (a studio can list the same title across cours) and keep anime only.
   const seen = new Set<number>();
@@ -113,6 +77,7 @@ async function fetchStudioDetailUncached(id: number): Promise<StudioDetail> {
       cover: n.coverImage?.extraLarge || n.coverImage?.large || '',
       year: n.startDate?.year ?? null,
       format: n.format,
+      status: n.status,
       episodes: n.episodes,
     });
   }

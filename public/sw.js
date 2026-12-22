@@ -1,6 +1,6 @@
-/* PROJECT ANNIE service worker — conservative offline shell + asset caching.
+/* ANNIE service worker — conservative offline shell + asset caching.
    Bump VERSION to invalidate old caches on deploy. */
-const VERSION = 'annie-v1';
+const VERSION = 'annie-v3';
 const SHELL_CACHE = `${VERSION}-shell`;
 const IMG_CACHE = `${VERSION}-img`;
 const OFFLINE_URL = '/offline.html';

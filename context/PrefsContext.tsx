@@ -1,0 +1,112 @@
+'use client';
+
+import {
+  createContext,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { Show } from '@/lib/anilist';
+
+export interface Prefs {
+  /** '' follows the device. */
+  theme: '' | 'light' | 'dark';
+  titles: 'english' | 'romaji';
+  /** Whose clock the schedule uses. */
+  zone: 'LOCAL' | 'JST';
+  /** Hide the synopsis and dense metadata. */
+  minimal: boolean;
+  /** Blur the synopsis of shows you're part-way through. */
+  spoilerSafe: boolean;
+}
+
+const DEFAULTS: Prefs = {
+  theme: '',
+  titles: 'english',
+  zone: 'LOCAL',
+  minimal: false,
+  spoilerSafe: false,
+};
+
+// The first three keys are older than this file, so existing choices carry over.
+const THEME = 'annie_theme';
+const ZONE = 'annie_schedule_tz';
+const SETTINGS = 'annie_settings';
+const TITLES = 'annie_titles';
+
+/** Runs before first paint so the page never flashes the wrong theme. */
+export const prefsScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t;var s=localStorage.getItem('${SETTINGS}');if(s&&JSON.parse(s).minimal)d.classList.add('minimal')}catch(e){}})()`;
+
+function read(): Prefs {
+  const p = { ...DEFAULTS };
+  try {
+    const theme = localStorage.getItem(THEME);
+    if (theme === 'light' || theme === 'dark') p.theme = theme;
+    if (localStorage.getItem(TITLES) === 'romaji') p.titles = 'romaji';
+    if (localStorage.getItem(ZONE) === 'JST') p.zone = 'JST';
+    const s = JSON.parse(localStorage.getItem(SETTINGS) ?? '{}') as Partial<Prefs>;
+    p.minimal = !!s.minimal;
+    p.spoilerSafe = !!s.spoilerSafe;
+  } catch {
+    /* storage may be blocked; defaults are fine */
+  }
+  return p;
+}
+
+function write(p: Prefs) {
+  const root = document.documentElement;
+  if (p.theme) root.dataset.theme = p.theme;
+  else delete root.dataset.theme;
+  root.classList.toggle('minimal', p.minimal);
+  try {
+    if (p.theme) localStorage.setItem(THEME, p.theme);
+    else localStorage.removeItem(THEME);
+    localStorage.setItem(TITLES, p.titles);
+    localStorage.setItem(ZONE, p.zone);
+    localStorage.setItem(SETTINGS, JSON.stringify({ minimal: p.minimal, spoilerSafe: p.spoilerSafe }));
+  } catch {
+    /* storage may be blocked; the choice still applies until reload */
+  }
+}
+
+interface PrefsValue extends Prefs {
+  setPrefs: (patch: Partial<Prefs>) => void;
+}
+
+const PrefsContext = createContext<PrefsValue>({ ...DEFAULTS, setPrefs: () => {} });
+
+export function PrefsProvider({ children }: { children: ReactNode }) {
+  const [prefs, set] = useState(DEFAULTS);
+
+  // In a transition, so a page that's still arriving finishes first. Otherwise React throws away
+  // what came from the server and draws it again, which shows as a blink.
+  useEffect(() => startTransition(() => set(read())), []);
+
+  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+    set((old) => {
+      const next = { ...old, ...patch };
+      write(next);
+      return next;
+    });
+  }, []);
+
+  const value = useMemo(() => ({ ...prefs, setPrefs }), [prefs, setPrefs]);
+  return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
+}
+
+export const usePrefs = () => useContext(PrefsContext);
+
+export function titleIn(title: Show['title'], titles: Prefs['titles']): string {
+  const [a, b] = titles === 'romaji' ? [title.romaji, title.english] : [title.english, title.romaji];
+  return a?.trim() || b?.trim() || title.native?.trim() || 'Untitled';
+}
+
+/** Returns a function that names a show in the reader's chosen language. */
+export function useTitle() {
+  const { titles } = usePrefs();
+  return useCallback((show: Pick<Show, 'title'>) => titleIn(show.title, titles), [titles]);
+}

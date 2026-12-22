@@ -1,7 +1,5 @@
 // AniList GraphQL API client — all data sourced from AniList.
 
-import type { MinimalAnime } from '@/types/anime';
-
 export type Season = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
 export type MediaFormat = 'TV' | 'TV_SHORT' | 'MOVIE' | 'SPECIAL' | 'OVA' | 'ONA' | 'MUSIC';
 type MediaSource =
@@ -59,17 +57,16 @@ interface StartDate {
   day: number | null;
 }
 
-type AnimeStatus = 'RELEASING' | 'FINISHED' | 'NOT_YET_RELEASED' | 'CANCELLED' | 'HIATUS';
+export type AnimeStatus = 'RELEASING' | 'FINISHED' | 'NOT_YET_RELEASED' | 'CANCELLED' | 'HIATUS';
 
 export interface Anime {
   id: number;
   title: AnimeTitle;
   coverImage: CoverImage;
-  bannerImage?: string | null;
-  description: string | null;
   genres: string[];
   episodes: number | null;
   studios: Studio;
+  format: string | null;
   status: AnimeStatus;
   startDate: StartDate;
 }
@@ -82,6 +79,44 @@ interface CharacterName {
 interface CharacterImage {
   large: string;
 }
+
+/** Everything a cover needs, small enough to send to the browser by the hundred. */
+export interface Show {
+  id: number;
+  title: { english: string | null; romaji: string | null; native?: string | null };
+  cover: string;
+  /** AniList's dominant colour for the artwork; tints the surface around it. */
+  color?: string | null;
+  studio?: string | null;
+  episodes?: number | null;
+  format?: string | null;
+  status?: AnimeStatus | null;
+  year?: number | null;
+  /** Other names it goes by, where a search needs them. */
+  also?: string[];
+}
+
+export function toShow(a: Anime): Show {
+  return {
+    id: a.id,
+    title: a.title,
+    cover: a.coverImage.extraLarge,
+    color: a.coverImage.color,
+    studio: a.studios.nodes[0]?.name ?? null,
+    episodes: a.episodes,
+    format: a.format,
+    status: a.status,
+    year: a.startDate.year,
+  };
+}
+
+/** A description as plain paragraphs, without the spoilers and where it was copied from. */
+export const synopsisOf = (text: string) =>
+  stripHtml(text.replace(/<br\s*\/?>/gi, '\n'))
+    .replace(/~![\s\S]*?!~/g, '')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .replace(/\n*\(Source:[\s\S]*$/i, '')
+    .trim();
 
 export interface VoiceActor {
   id: number;
@@ -105,6 +140,7 @@ interface RelationNode {
   title: AnimeTitle;
   coverImage: CoverImage;
   format: MediaFormat | null;
+  status: AnimeStatus | null;
 }
 
 export interface Relation {
@@ -174,6 +210,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** How many more questions AniList will take from this connection this minute, last we heard. */
+let left = 30;
+let heard = 0;
+function note(r: Response) {
+  const n = r.headers.get('x-ratelimit-remaining');
+  if (n) [left, heard] = [Number(n), Date.now()];
+}
+/** Whether there's room for a question the page can do without. */
+export const hasRoom = () => left > 8 || Date.now() - heard > 60_000;
+
 export async function anilistQuery<T>(
   query: string,
   variables: Record<string, unknown> = {},
@@ -183,6 +229,7 @@ export async function anilistQuery<T>(
   const maxAttempts = 3;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    init?.signal?.throwIfAborted();
     let response: Response;
     try {
       response = await fetch(ANILIST_API, {
@@ -195,12 +242,14 @@ export async function anilistQuery<T>(
         ...(isServer ? serverCache : {}),
         ...init,
       });
-    } catch {
+    } catch (e) {
+      if (init?.signal?.aborted) throw e;
       if (attempt === maxAttempts - 1) throw new Error('AniList API error: network');
       await sleep(1000 * 2 ** attempt);
       continue;
     }
 
+    if (!isServer) note(response);
     if (response.ok) {
       const json = await response.json();
       if (json.errors?.length) {
@@ -225,14 +274,13 @@ export async function anilistQuery<T>(
 /*  Shared GraphQL fragments                                           */
 /* ------------------------------------------------------------------ */
 
-const ANIME_LIST_FIELDS = `
+export const ANIME_LIST_FIELDS = `
   id
   title { romaji english native }
-  coverImage { extraLarge large color }
-  bannerImage
-  description
+  coverImage { extraLarge color }
   genres
   episodes
+  format
   studios(isMain: true) { nodes { name } }
   status
   startDate { year month day }
@@ -242,14 +290,13 @@ const ANIME_LIST_FIELDS = `
 /*  Response types (private)                                           */
 /* ------------------------------------------------------------------ */
 
-interface AniListMediaItem {
+export interface AniListMediaItem {
   id: number;
   title: { romaji: string; english: string | null; native: string | null };
-  coverImage: { extraLarge: string; large: string | null; color: string | null };
-  bannerImage: string | null;
-  description: string | null;
+  coverImage: { extraLarge: string; color: string | null };
   genres: string[];
   episodes: number | null;
+  format: string | null;
   studios: { nodes: Array<{ name: string }> };
   status: string;
   startDate: { year: number | null; month: number | null; day: number | null };
@@ -266,7 +313,7 @@ interface AniListPageResponse {
 /*  Mapping                                                            */
 /* ------------------------------------------------------------------ */
 
-function mapMedia(m: AniListMediaItem): Anime {
+export function mapMedia(m: AniListMediaItem): Anime {
   return {
     id: m.id,
     title: {
@@ -276,13 +323,11 @@ function mapMedia(m: AniListMediaItem): Anime {
     },
     coverImage: {
       extraLarge: m.coverImage?.extraLarge || '',
-      large: m.coverImage?.large,
       color: m.coverImage?.color,
     },
-    bannerImage: m.bannerImage,
-    description: m.description,
     genres: m.genres || [],
     episodes: m.episodes,
+    format: m.format,
     studios: { nodes: m.studios?.nodes || [] },
     status: (m.status as AnimeStatus) || 'FINISHED',
     startDate: m.startDate || { year: null, month: null, day: null },
@@ -407,22 +452,6 @@ export async function fetchTrendingByPopularity(limit: number = 8): Promise<Anim
   return data.Page.media.map(mapMedia);
 }
 
-/** Popular shows currently airing (no season filter) — used as a discovery fallback. */
-export async function fetchAiringPopular(limit: number = 12): Promise<Anime[]> {
-  const data = await anilistQuery<AniListPageResponse>(
-    `query ($perPage: Int) {
-      Page(page: 1, perPage: $perPage) {
-        pageInfo { hasNextPage }
-        media(sort: POPULARITY_DESC, type: ANIME, isAdult: false, status: RELEASING, format_not_in: [ONA, TV_SHORT]) {
-          ${ANIME_LIST_FIELDS}
-        }
-      }
-    }`,
-    { perPage: limit },
-  );
-  return data.Page.media.map(mapMedia);
-}
-
 interface AniListRecsResponse {
   Page: {
     media: Array<{
@@ -487,28 +516,13 @@ export async function fetchRecommendationsForIds(
   }
 }
 
-export async function fetchSeasonNowAnime(limit: number = 6): Promise<Anime[]> {
-  const { season, year } = getAnimeSeasonNow();
-  const data = await anilistQuery<AniListPageResponse>(
-    `query ($season: MediaSeason, $year: Int, $perPage: Int) {
-      Page(page: 1, perPage: $perPage) {
-        pageInfo { hasNextPage }
-        media(season: $season, seasonYear: $year, sort: POPULARITY_DESC, type: ANIME, isAdult: false, status: RELEASING, format_not_in: [ONA, TV_SHORT]) {
-          ${ANIME_LIST_FIELDS}
-        }
-      }
-    }`,
-    { season, year, perPage: limit },
-  );
-  return data.Page.media.map(mapMedia);
-}
-
-export async function fetchSeasonUpcomingAnime(limit: number = 6): Promise<Anime[]> {
+/** The shows most people call a favourite, of any year. */
+export async function fetchAllTimeFavourites(limit: number): Promise<Anime[]> {
   const data = await anilistQuery<AniListPageResponse>(
     `query ($perPage: Int) {
       Page(page: 1, perPage: $perPage) {
         pageInfo { hasNextPage }
-        media(sort: POPULARITY_DESC, type: ANIME, isAdult: false, status: NOT_YET_RELEASED, format_not_in: [ONA, TV_SHORT]) {
+        media(sort: FAVOURITES_DESC, type: ANIME, isAdult: false) {
           ${ANIME_LIST_FIELDS}
         }
       }
@@ -540,141 +554,94 @@ export function getNextSeason(season: Season, year: number): { season: Season; y
 }
 
 /* ------------------------------------------------------------------ */
-/*  Search suggestions                                                 */
+/*  Media behind the user's list (library covers, what's next, stats)  */
 /* ------------------------------------------------------------------ */
 
-export interface SearchSuggestion {
-  id: number;
-  title: {
-    romaji: string;
-    english: string | null;
-  };
-  coverImage: {
-    medium: string;
-  };
-  format: MediaFormat | null;
-  startDate: {
-    year: number | null;
-  };
-}
-
-interface AniListSuggestionResponse {
-  Page: {
-    media: Array<{
-      id: number;
-      title: { romaji: string; english: string | null };
-      coverImage: { medium: string };
-      format: string | null;
-      startDate: { year: number | null };
-    }>;
-  };
-}
-
-/**
- * Full search results (for the /search page). Uses AniList's `search:` argument
- * with SEARCH_MATCH sorting, which already does partial/fuzzy substring matching.
- */
-export async function searchAnime(searchTerm: string, perPage: number = 30): Promise<Anime[]> {
-  if (!searchTerm.trim()) return [];
-  try {
-    const data = await anilistQuery<AniListPageResponse>(
-      `query ($search: String, $perPage: Int) {
-        Page(page: 1, perPage: $perPage) {
-          pageInfo { hasNextPage }
-          media(search: $search, sort: SEARCH_MATCH, type: ANIME, isAdult: false) {
-            ${ANIME_LIST_FIELDS}
-          }
-        }
-      }`,
-      { search: searchTerm.trim(), perPage },
-    );
-    return data.Page.media.map(mapMedia);
-  } catch (error) {
-    console.error('Error searching anime:', error);
-    return [];
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Tracked media info (for profile cards + stats)                     */
-/* ------------------------------------------------------------------ */
-
-export interface TrackedMediaInfo {
-  id: number;
-  title: { romaji: string; english: string | null };
-  cover: string | null;
+export interface ListMedia extends Show {
   genres: string[];
-  episodes: number | null;
+  season: Season | null;
   duration: number | null;
-  format: string | null;
-  seasonYear: number | null;
-  studio: { id: number; name: string } | null;
+  studioId: number | null;
+  /** The next episode to air, if one is scheduled. */
+  next: { ep: number; at: number } | null;
+  status: AnimeStatus;
 }
 
-interface TrackedMediaResponse {
-  Page: {
-    pageInfo: { hasNextPage: boolean };
-    media: Array<{
-      id: number;
-      title: { romaji: string; english: string | null };
-      coverImage: { large: string | null };
-      genres: string[];
-      episodes: number | null;
-      duration: number | null;
-      format: string | null;
-      seasonYear: number | null;
-      studios: { nodes: Array<{ id: number; name: string }> };
-    }>;
-  };
+interface ListMediaPage {
+  pageInfo: { hasNextPage: boolean };
+  media: Array<{
+    id: number;
+    title: { romaji: string | null; english: string | null; native: string | null };
+    coverImage: { extraLarge: string | null; color: string | null };
+    genres: string[] | null;
+    episodes: number | null;
+    duration: number | null;
+    format: string | null;
+    status: string;
+    season: Season | null;
+    seasonYear: number | null;
+    studios: { nodes: Array<{ id: number; name: string }> };
+    nextAiringEpisode: { episode: number; airingAt: number } | null;
+  }>;
 }
 
-/** Batch-fetch media details for a set of ids (paginated), keyed by id. */
-export async function fetchTrackedMediaInfo(
-  ids: number[],
-): Promise<Map<number, TrackedMediaInfo>> {
-  const map = new Map<number, TrackedMediaInfo>();
-  if (ids.length === 0) return map;
+const LIST_PAGES_PER_REQUEST = 4;
 
-  let page = 1;
-  let hasNext = true;
-  while (hasNext && page <= 20) {
-    const data = await anilistQuery<TrackedMediaResponse>(
-      `query ($ids: [Int], $page: Int) {
-        Page(page: $page, perPage: 50) {
+/** Batch-fetch media for a set of ids. Several pages share a request to stay under AniList's limit. */
+export async function fetchListMedia(ids: number[]): Promise<ListMedia[]> {
+  const out: ListMedia[] = [];
+  const size = 50 * LIST_PAGES_PER_REQUEST;
+
+  for (let i = 0; i < ids.length; i += size) {
+    const chunk = ids.slice(i, i + size);
+    const pages = Array.from({ length: Math.ceil(chunk.length / 50) }, (_, p) => p + 1);
+    const data = await anilistQuery<Record<string, ListMediaPage>>(
+      `query ($ids: [Int]) {
+        ${pages.map((p) => `p${p}: Page(page: ${p}, perPage: 50) {
           pageInfo { hasNextPage }
           media(id_in: $ids, type: ANIME) {
             id
-            title { romaji english }
-            coverImage { large }
+            title { romaji english native }
+            coverImage { extraLarge color }
             genres
             episodes
             duration
             format
+            status
+            season
             seasonYear
             studios(isMain: true) { nodes { id name } }
+            nextAiringEpisode { episode airingAt }
           }
-        }
+        }`).join('\n')}
       }`,
-      { ids, page },
+      { ids: chunk },
     );
-    for (const m of data.Page.media) {
-      const st = m.studios?.nodes?.[0];
-      map.set(m.id, {
-        id: m.id,
-        title: { romaji: m.title.romaji || 'Untitled', english: m.title.english },
-        cover: m.coverImage?.large ?? null,
-        genres: m.genres ?? [],
-        episodes: m.episodes,
-        duration: m.duration,
-        format: m.format,
-        seasonYear: m.seasonYear,
-        studio: st ? { id: st.id, name: st.name } : null,
-      });
+    for (const p of pages) {
+      for (const m of data[`p${p}`].media) {
+        const studio = m.studios?.nodes?.[0];
+        out.push({
+          id: m.id,
+          title: m.title,
+          cover: m.coverImage?.extraLarge ?? '',
+          color: m.coverImage?.color,
+          studio: studio?.name ?? null,
+          studioId: studio?.id ?? null,
+          episodes: m.episodes,
+          format: m.format,
+          year: m.seasonYear,
+          season: m.season,
+          genres: m.genres ?? [],
+          duration: m.duration,
+          status: m.status as AnimeStatus,
+          next: m.nextAiringEpisode
+            ? { ep: m.nextAiringEpisode.episode, at: m.nextAiringEpisode.airingAt }
+            : null,
+        });
+      }
     }
-    hasNext = data.Page.pageInfo.hasNextPage;
-    page++;
   }
-  return map;
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -768,40 +735,66 @@ interface EntitySearchResponse {
   studios: { studios: Array<{ id: number; name: string }> };
 }
 
-export async function searchEntities(searchTerm: string): Promise<EntityResults> {
-  const empty: EntityResults = { characters: [], staff: [], studios: [] };
-  if (!searchTerm.trim()) return empty;
-  try {
-    const data = await anilistQuery<EntitySearchResponse>(
-      `query ($q: String) {
-        characters: Page(page: 1, perPage: 12) {
-          characters(search: $q, sort: SEARCH_MATCH) { id name { full } image { large } }
-        }
-        staff: Page(page: 1, perPage: 12) {
-          staff(search: $q, sort: SEARCH_MATCH) { id name { full } image { large } }
-        }
-        studios: Page(page: 1, perPage: 8) {
-          studios(search: $q) { id name }
-        }
-      }`,
-      { q: searchTerm.trim() },
-    );
-    return {
-      characters: data.characters.characters.map((c) => ({
-        id: c.id,
-        name: c.name.full,
-        image: c.image?.large ?? null,
-      })),
-      staff: data.staff.staff.map((s) => ({
-        id: s.id,
-        name: s.name.full,
-        image: s.image?.large ?? null,
-      })),
-      studios: data.studios.studios.map((s) => ({ id: s.id, name: s.name, image: null })),
-    };
-  } catch {
-    return empty;
-  }
+interface EverythingResponse extends EntitySearchResponse {
+  anime: { media: (AniListMediaItem & { synonyms: string[] })[] };
+}
+
+/** Shows by id, in the order asked for. */
+export async function fetchShows(ids: number[], signal?: AbortSignal): Promise<Show[]> {
+  if (ids.length === 0) return [];
+  const data = await anilistQuery<AniListPageResponse>(
+    `query ($ids: [Int]) {
+      Page(page: 1, perPage: 50) {
+        pageInfo { hasNextPage }
+        media(id_in: $ids, type: ANIME, isAdult: false) { ${ANIME_LIST_FIELDS} }
+      }
+    }`,
+    { ids },
+    { signal },
+  );
+  return data.Page.media.map((m) => toShow(mapMedia(m))).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+}
+
+/** Names in English, romaji or Japanese. AniList has them in thirty languages. */
+export const readable = (names: string[]) =>
+  names.filter((n) => /^[\x20-\x7eāīūēōĀĪŪĒŌ\u2010-\u2026\u2600-\u26ff\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]+$/.test(n)).slice(0, 8);
+
+export type Found = EntityResults & { shows: Show[] };
+
+/** Titles, characters, voice actors and studios in a single request. */
+export async function searchEverything(q: string, signal?: AbortSignal): Promise<Found> {
+  const data = await anilistQuery<EverythingResponse>(
+    `query ($q: String) {
+      anime: Page(page: 1, perPage: 30) {
+        media(search: $q, sort: SEARCH_MATCH, type: ANIME, isAdult: false) { ${ANIME_LIST_FIELDS} synonyms }
+      }
+      characters: Page(page: 1, perPage: 12) {
+        characters(search: $q, sort: SEARCH_MATCH) { id name { full } image { large } }
+      }
+      staff: Page(page: 1, perPage: 12) {
+        staff(search: $q, sort: SEARCH_MATCH) { id name { full } image { large } }
+      }
+      studios: Page(page: 1, perPage: 8) {
+        studios(search: $q) { id name }
+      }
+    }`,
+    { q },
+    { signal },
+  );
+  const person = (p: { id: number; name: { full: string }; image: { large: string | null } }) => ({
+    id: p.id,
+    name: p.name.full,
+    image: p.image?.large ?? null,
+  });
+  return {
+    shows: data.anime.media.map((m) => ({
+      ...toShow(mapMedia(m)),
+      also: readable(m.synonyms),
+    })),
+    characters: data.characters.characters.map(person),
+    staff: data.staff.staff.map(person),
+    studios: data.studios.studios.map((s) => ({ ...s, image: null })),
+  };
 }
 
 interface StudioSearchResponse {
@@ -869,88 +862,11 @@ export async function resolveMalIds(
   return map;
 }
 
-export async function fetchSearchSuggestions(
-  searchTerm: string,
-  limit: number = 5,
-): Promise<SearchSuggestion[]> {
-  if (!searchTerm.trim()) return [];
-
-  try {
-    const data = await anilistQuery<AniListSuggestionResponse>(
-      `query ($search: String, $perPage: Int) {
-        Page(page: 1, perPage: $perPage) {
-            media(search: $search, sort: SEARCH_MATCH, type: ANIME, isAdult: false, format_not_in: [ONA, TV_SHORT]) {
-            id
-            title { romaji english }
-            coverImage { medium }
-            format
-            startDate { year }
-          }
-        }
-      }`,
-      { search: searchTerm.trim(), perPage: limit },
-    );
-    return data.Page.media.map((m) => ({
-      id: m.id,
-      title: { romaji: m.title.romaji || 'Untitled', english: m.title.english },
-      coverImage: { medium: m.coverImage?.medium || '' },
-      format: (m.format as MediaFormat) || null,
-      startDate: { year: m.startDate?.year ?? null },
-    }));
-  } catch (error) {
-    console.error('Error fetching search suggestions:', error);
-    return [];
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /*  Display helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-export function getPrimaryStudio(anime: Pick<Anime, 'studios'>): string {
-  if (anime.studios?.nodes && anime.studios.nodes.length > 0) {
-    return anime.studios.nodes[0].name;
-  }
-  return 'Unknown Studio';
-}
-
-export function getDisplayTitle(anime: MinimalAnime): string {
-  return anime.title.english || anime.title.romaji;
-}
-
 export function stripHtml(html: string | null): string {
   if (!html) return 'No description available.';
   return html.replace(/<[^>]*>/g, '');
-}
-
-export function getStatusLabel(status: AnimeStatus): string {
-  const statusMap: Record<AnimeStatus, string> = {
-    RELEASING: 'Ongoing',
-    FINISHED: 'Finished',
-    NOT_YET_RELEASED: 'Upcoming',
-    CANCELLED: 'Cancelled',
-    HIATUS: 'Hiatus',
-  };
-  return statusMap[status] || status;
-}
-
-export function formatDateGMT8(startDate: StartDate): string {
-  const { year, month, day } = startDate;
-
-  if (!year) return 'TBA';
-
-  const date = new Date(year, (month || 1) - 1, day || 1);
-
-  const formatter = new Intl.DateTimeFormat('en-MY', {
-    timeZone: 'Asia/Kuala_Lumpur',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-
-  return formatter.format(date);
-}
-
-export function getReleaseLabel(status: AnimeStatus): string {
-  return status === 'NOT_YET_RELEASED' ? 'Releasing on' : 'Released on';
 }

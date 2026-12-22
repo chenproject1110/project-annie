@@ -2,15 +2,14 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'PROJECT ANNIE — Anime Discovery',
+    name: 'ANNIE',
     short_name: 'ANNIE',
-    description: 'Discover and track anime. Bias-free, season-aware, powered by AniList.',
+    description: 'This week’s anime, every season since 2013, and your own list.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0a0a0a',
-    theme_color: '#0a0a0a',
-    orientation: 'portrait',
+    background_color: '#0a1013',
+    theme_color: '#0a1013',
     categories: ['entertainment'],
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -3,6 +3,7 @@
 import { cache } from 'react';
 import type {
   AnimeDetail,
+  AnimeStatus,
   Character,
   MediaFormat,
   Relation,
@@ -41,8 +42,9 @@ const DETAIL_QUERY = `
           node {
             id
             title { romaji english native }
-            coverImage { extraLarge large }
+            coverImage { extraLarge large color }
             format
+            status
             type
           }
         }
@@ -100,8 +102,9 @@ interface AniListDetailResponse {
         node: {
           id: number;
           title: { romaji: string; english: string | null; native: string | null };
-          coverImage: { extraLarge: string; large: string | null };
+          coverImage: { extraLarge: string; large: string | null; color: string | null };
           format: string | null;
+          status: AnimeStatus | null;
           type: string;
         };
       }>;
@@ -153,8 +156,10 @@ async function fetchAnimeDetailUncached(id: number): Promise<AnimeDetail> {
         coverImage: {
           extraLarge: e.node.coverImage?.extraLarge || '',
           large: e.node.coverImage?.large,
+          color: e.node.coverImage?.color,
         },
         format: (e.node.format as MediaFormat) || null,
+        status: e.node.status,
       },
     }));
 
@@ -217,11 +222,14 @@ async function fetchAnimeDetailUncached(id: number): Promise<AnimeDetail> {
     endDate: m.endDate || { year: null, month: null, day: null },
     genres: m.genres || [],
     studios: {
-      nodes: (m.studios?.nodes ?? []).map((s) => ({
-        id: s.id,
-        name: s.name,
-        isAnimationStudio: s.isAnimationStudio,
-      })),
+      // AniList sometimes lists the same studio twice.
+      nodes: (m.studios?.nodes ?? [])
+        .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          isAnimationStudio: s.isAnimationStudio,
+        })),
     },
     relations: { edges: animeRelationEdges },
     characters: { edges: characterEdges },
