@@ -250,7 +250,7 @@ export function ShowBody({ show, initial }: { show: Show; initial?: AnimeDetail 
         </Fold>
       )}
 
-      {d && <Facts d={d} />}
+      {d && <Facts d={d} here={now !== null} />}
 
       {related && related.length > 0 && (
         <Section title="Related">
@@ -436,7 +436,8 @@ function Yours({ rewatches, seen, onRewatches, onDrop }: YoursProps) {
   );
 }
 
-function Facts({ d }: { d: AnimeDetail }) {
+/** `here` is false while the server draws the page: it doesn't know what time it is where you are. */
+function Facts({ d, here }: { d: AnimeDetail; here: boolean }) {
   const { zone } = usePrefs();
   const studios = d.studios.nodes.filter((s) => s.isAnimationStudio);
   const producers = d.studios.nodes.filter((s) => !s.isAnimationStudio);
@@ -461,7 +462,13 @@ function Facts({ d }: { d: AnimeDetail }) {
       zone === 'JST' ? 'On air in Japan' : 'On air, your time',
       d.status === 'RELEASING' &&
         next &&
-        `${dateIn(next.airingAt, zone, { weekday: 'long' })}s at ${clock(next.airingAt, zone)}`,
+        (here ? (
+          <span className="fade">
+            {`${dateIn(next.airingAt, zone, { weekday: 'long' })}s at ${clock(next.airingAt, zone)}`}
+          </span>
+        ) : (
+          '\u00a0'
+        )),
     ],
     ['Based on', d.source && formatMediaSource(d.source)],
     ['Genres', d.genres.join(', ')],

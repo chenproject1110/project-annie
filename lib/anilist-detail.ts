@@ -262,10 +262,11 @@ export function formatDateJST(date: {
 
   if (!year) return 'TBA';
 
-  const dateObj = new Date(year, (month || 1) - 1, day || 1);
+  // A calendar date, so no time zone may move it to the day before.
+  const dateObj = new Date(Date.UTC(year, (month || 1) - 1, day || 1));
 
   const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
