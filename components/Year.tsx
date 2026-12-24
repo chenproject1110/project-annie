@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { Show } from '@/lib/anilist';
 import { clamp } from '@/lib/motion';
+import { pic } from '@/lib/pic';
 import { SEASONS } from '@/lib/seasons';
 import { tint } from '@/lib/tint';
 import { useFold } from '@/lib/useFold';
@@ -16,6 +17,7 @@ import type { Status } from '@/context/ListContext';
 import { useTitle } from '@/context/PrefsContext';
 import { BackLink } from './BackLink';
 import { Blank } from './Blank';
+import { WithAnnie } from './Friend';
 import { Keep } from './Keep';
 import { Menu } from './Menu';
 import { Shelf } from './Shelf';
@@ -58,7 +60,7 @@ export function YearLink({ items }: { items: Item[] }) {
       <span className="fan" aria-hidden>
         {[...list].sort(closest).slice(0, 3).map(({ id, show }) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={id} src={show.cover.replace('/cover/large/', '/cover/medium/')} alt="" draggable={false} />
+          <img key={id} src={pic(show.cover, 256)} alt="" draggable={false} />
         ))}
       </span>
       Your {y} in anime
@@ -120,20 +122,22 @@ export function YearView() {
         ) : (
           <div key="none">
             <h1 className="title">Your year in anime</h1>
-            <p className="hint mt-6">
-              {failed
-                ? 'AniList didn’t answer, so the shows on your list have no dates yet.'
-                : 'Once you’ve watched a few shows, this is where you look back on them, season by season.'}
-            </p>
-            {failed ? (
-              <button type="button" className="btn soft mt-6" onClick={retry}>
-                Try again
-              </button>
-            ) : (
-              <Link href="/" className="btn mt-6">
-                See what’s on
-              </Link>
-            )}
+            <WithAnnie mood={failed ? 'lost' : 'asleep'} size={150}>
+              <p className="hint">
+                {failed
+                  ? 'AniList didn’t answer, so the shows on your list have no dates yet.'
+                  : 'Once you’ve watched a few shows, this is where you look back on them, season by season.'}
+              </p>
+              {failed ? (
+                <button type="button" className="btn soft mt-6" onClick={retry}>
+                  Try again
+                </button>
+              ) : (
+                <Link href="/" className="btn mt-6">
+                  See what’s on
+                </Link>
+              )}
+            </WithAnnie>
           </div>
         )}
       </Keep>

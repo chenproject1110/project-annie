@@ -1,5 +1,5 @@
 import type { Show } from './anilist';
-import { artOf } from './sharpen';
+import { originalOf } from './sharpen';
 
 /** Your year as a picture to share: the shows as folded leaves, the way ANNIE draws a week. */
 
@@ -20,7 +20,7 @@ const LEAVES = { top: 400, height: 610, gap: 14, fold: 84, most: 7 };
 
 async function picture(show: Show): Promise<ImageBitmap | null> {
   try {
-    const src = artOf(show);
+    const src = originalOf(show);
     // The copy the page already has was stored without permission to read its pixels.
     const r = await fetch(src, src.startsWith('blob:') ? {} : { cache: 'reload' });
     return r.ok ? await createImageBitmap(await r.blob()) : null;

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { loadCatalogue, type Catalogue } from './catalogue';
+import { loadCatalogue, type Catalogue, type Part } from './catalogue';
 
 /** The best-known titles, once they're here. `wanted` puts off fetching them until something needs them. */
-export function useCatalogue(wanted = true): Catalogue | null {
+export function useCatalogue(wanted = true, part?: Part): Catalogue | null {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   useEffect(() => {
     if (!wanted || catalogue) return;
     let gone = false;
     let again: ReturnType<typeof setTimeout>;
     const load = () =>
-      loadCatalogue().then(
+      loadCatalogue(part).then(
         (c) => !gone && setCatalogue(c),
         () => {
           if (!gone) again = setTimeout(load, 30_000);
@@ -20,6 +20,6 @@ export function useCatalogue(wanted = true): Catalogue | null {
       gone = true;
       clearTimeout(again);
     };
-  }, [wanted, catalogue]);
+  }, [wanted, catalogue, part]);
   return catalogue;
 }

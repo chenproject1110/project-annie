@@ -38,8 +38,12 @@ const ZONE = 'annie_schedule_tz';
 const SETTINGS = 'annie_settings';
 const TITLES = 'annie_titles';
 
-/** Runs before first paint so the page never flashes the wrong theme. */
-export const prefsScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t;var s=localStorage.getItem('${SETTINGS}');if(s&&JSON.parse(s).minimal)d.classList.add('minimal')}catch(e){}})()`;
+/**
+ * Runs before first paint so the page never flashes the wrong theme. It reads the cookies as well:
+ * the first read holds up the page, which is quick now, but took up to a second with dozens of
+ * covers on their way.
+ */
+export const prefsScript = `(function(){try{document.cookie;var d=document.documentElement,t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t;var s=localStorage.getItem('${SETTINGS}');if(s&&JSON.parse(s).minimal)d.classList.add('minimal')}catch(e){}})()`;
 
 function read(): Prefs {
   const p = { ...DEFAULTS };

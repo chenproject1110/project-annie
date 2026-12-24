@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { AnimeDetail } from '@/lib/anilist';
 import { formatMediaFormat } from '@/lib/anilist-detail';
+import { pic } from '@/lib/pic';
 import type { Part } from '@/lib/series';
 import { tint } from '@/lib/tint';
 import { useList, type Entry } from '@/context/ListContext';
@@ -158,7 +159,7 @@ function Stop({ part: { show, date }, number, entry, tag, here }: StopProps) {
     >
       <span className="no">{done ? <Check aria-label="Watched" /> : number}</span>
       {here ? (
-        <span className="cover" style={{ backgroundImage: `url("${show.cover}")` }} />
+        <span className="cover" style={{ backgroundImage: `url("${pic(show.cover, 256)}")` }} />
       ) : (
         <Cover show={show} />
       )}

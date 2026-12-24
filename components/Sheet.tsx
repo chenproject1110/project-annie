@@ -17,7 +17,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import type { AnimeDetail, Show } from '@/lib/anilist';
 import { boxOf, clamp, drag, place, smooth, Springs, type Box } from '@/lib/motion';
-import { artOf } from '@/lib/sharpen';
+import { artOf, isArtOf } from '@/lib/sharpen';
 import { useTitle } from '@/context/PrefsContext';
 import { Art } from './Art';
 import { ShowBody } from './ShowBody';
@@ -231,9 +231,7 @@ export function SheetProvider({ children, dock }: { children: ReactNode; dock?: 
       boxFrom: (box ?? src) && boxOf((box ?? src)!),
       // On the week page the art may still be crossfading from another show.
       picture:
-        [...(src?.querySelectorAll('img') ?? [])].find(
-          (i) => (i.src === show.cover || i.src === artOf(show)) && i.naturalWidth,
-        )?.currentSrc ?? '',
+        [...(src?.querySelectorAll('img') ?? [])].find((i) => isArtOf(i, show) && i.naturalWidth)?.currentSrc ?? '',
       focus: nested ? flight.current.focus : (document.activeElement as HTMLElement | null),
       nested,
     };

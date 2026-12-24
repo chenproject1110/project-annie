@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Peep } from './Friend';
 
 let waiting = 0;
 let tell: ((on: boolean) => void) | null = null;
@@ -28,6 +29,7 @@ export function SlowNote() {
   }, []);
   return (
     <p className={`toast slow${on ? ' on' : ''}`} role="status">
+      <Peep mood="looking" size={68} up={on} />
       AniList is busy, so this can take up to a minute
     </p>
   );

@@ -1,6 +1,6 @@
 /* ANNIE service worker — conservative offline shell + asset caching.
    Bump VERSION to invalidate old caches on deploy. */
-const VERSION = 'annie-v3';
+const VERSION = 'annie-v4';
 const SHELL_CACHE = `${VERSION}-shell`;
 const IMG_CACHE = `${VERSION}-img`;
 const OFFLINE_URL = '/offline.html';
@@ -53,8 +53,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Optimised images + icons: stale-while-revalidate.
-  if (url.pathname.startsWith('/_next/image') || url.pathname.startsWith('/icon')) {
+  // Icons: stale-while-revalidate. Covers are left to the browser's own cache, which also clears itself out.
+  if (url.pathname.startsWith('/icon')) {
     event.respondWith(
       caches.open(IMG_CACHE).then(async (cache) => {
         const cached = await cache.match(request);

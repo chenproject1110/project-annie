@@ -4,6 +4,7 @@ import './globals.css';
 import { Dock } from '@/components/Dock';
 import { Intro } from '@/components/Intro';
 import { Pages } from '@/components/Pages';
+import { RadioScreen } from '@/components/RadioScreen';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { SheetProvider } from '@/components/Sheet';
 import { SlowNote } from '@/components/Slow';
@@ -11,6 +12,7 @@ import { Toaster } from '@/components/Toaster';
 import { TopBar } from '@/components/TopBar';
 import { ListProvider } from '@/context/ListContext';
 import { PrefsProvider, prefsScript } from '@/context/PrefsContext';
+import { picScript } from '@/lib/pic';
 
 // Two files instead of Google's 120; see app/fonts/README.md.
 const latin = localFont({
@@ -70,8 +72,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${latin.variable} ${latinExt.variable}`} suppressHydrationWarning>
       {/* No <head> of our own: Netlify adds a line there, and React would throw the server's page away over it. */}
       <body>
+        {/* Two, because the first comes from a client file: here it's only a reference, not text. */}
         <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
-        <link rel="preconnect" href="https://s4.anilist.co" />
+        <script dangerouslySetInnerHTML={{ __html: picScript }} />
         <Intro />
         <PrefsProvider>
           <ListProvider>
@@ -79,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TopBar />
               <Pages>{children}</Pages>
             </SheetProvider>
+            <RadioScreen />
             <SlowNote />
             <Toaster />
           </ListProvider>

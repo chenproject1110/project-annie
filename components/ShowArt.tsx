@@ -5,7 +5,7 @@ import type { Show } from '@/lib/anilist';
 import { useArt } from '@/lib/useArt';
 
 /** Crossfades between shows, and never leaves the old picture up under a new title. */
-export function ShowArt({ show }: { show: Show }) {
+export function ShowArt({ show, first }: { show: Show; first?: boolean }) {
   const [stack, setStack] = useState([show]);
   const top = stack[stack.length - 1];
   if (top.id !== show.id) setStack([top, show]);
@@ -17,6 +17,7 @@ export function ShowArt({ show }: { show: Show }) {
         <Layer
           key={s.id}
           show={s}
+          first={first}
           className={s.id !== show.id ? 'off' : loaded === s.id ? 'on' : ''}
           onReady={() => s.id === show.id && loaded !== s.id && setLoaded(s.id)}
         />
@@ -25,10 +26,19 @@ export function ShowArt({ show }: { show: Show }) {
   );
 }
 
-function Layer({ show, className, onReady }: { show: Show; className: string; onReady: () => void }) {
+interface LayerProps {
+  show: Show;
+  /** The one you see first, so nothing else should hold it up. */
+  first?: boolean;
+  className: string;
+  onReady: () => void;
+}
+
+function Layer({ show, first, className, onReady }: LayerProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      fetchPriority={first ? 'high' : undefined}
       src={useArt(show)}
       alt=""
       draggable={false}

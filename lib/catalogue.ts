@@ -123,18 +123,21 @@ function unpack(rows: Row[]): Catalogue {
   return { list, byId: new Map(list.map((t) => [t.id, t])), titles: new Titles(list.map(named)) };
 }
 
-let loading: Promise<Catalogue> | null = null;
+/** All of them, or only the ones with a song, which is a lot less to wait for. */
+const PARTS = { all: '/api/titles', songs: '/api/titles/songs' };
+export type Part = keyof typeof PARTS;
+const loading: Partial<Record<Part, Promise<Catalogue>>> = {};
 
-export function loadCatalogue(): Promise<Catalogue> {
-  loading ??= fetch('/api/titles')
+export function loadCatalogue(part: Part = 'all'): Promise<Catalogue> {
+  if (loading.all) return loading.all;
+  return (loading[part] ??= fetch(PARTS[part])
     .then((r) => {
       if (!r.ok) throw new Error(String(r.status));
       return r.json() as Promise<Row[]>;
     })
     .then(unpack)
     .catch((e) => {
-      loading = null;
+      delete loading[part];
       throw e;
-    });
-  return loading;
+    }));
 }

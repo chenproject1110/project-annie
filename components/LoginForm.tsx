@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { useList } from '@/context/ListContext';
+import { Friend } from './Friend';
 import { toast } from './Toaster';
 
 /** Supabase's own errors, in words that say what to do. */
@@ -27,17 +28,22 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [inside, setInside] = useState(false);
+  /** Annie doesn't look while a password is typed. */
+  const [secret, setSecret] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setProblem('');
+    setSecret(false);
     if (!isSupabaseConfigured()) return setProblem('Accounts aren’t set up on this copy of ANNIE.');
     setBusy(true);
     try {
       const { error } = await createClient().auth.signInWithPassword({ email, password });
       if (error) return setProblem(explain(error));
+      setInside(true);
       reload();
-      toast('Signed in');
+      toast('Signed in', 'happy');
       router.push(next);
     } catch (e) {
       setProblem(explain(e as Error));
@@ -47,7 +53,11 @@ export function LoginForm() {
   };
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form door" onSubmit={submit}>
+      <Friend
+        mood={inside ? 'cheer' : secret ? 'peek' : problem ? 'lost' : busy ? 'looking' : 'hello'}
+        size={108}
+      />
       <label className="field">
         Email
         <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -59,7 +69,12 @@ export function LoginForm() {
           required
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onFocus={() => setSecret(true)}
+          onBlur={() => setSecret(false)}
+          onChange={(e) => {
+            setSecret(true);
+            setPassword(e.target.value);
+          }}
         />
       </label>
       {problem && (

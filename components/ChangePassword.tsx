@@ -30,7 +30,7 @@ export function ChangePassword() {
     try {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) return setProblem(explain(error));
-      toast('Password changed');
+      toast('Password changed', 'wink');
       setPassword('');
       setOpen(false);
     } catch {

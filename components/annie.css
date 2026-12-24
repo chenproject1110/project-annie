@@ -1,0 +1,756 @@
+.annie {
+  --hair: #236c7d;
+  --hair-lit: #45a5b7;
+  --hair-back: #174b57;
+  --paper: #fbfdfd;
+  --paper-dim: #cfdde1;
+  --skin: #ffe3d3;
+  --line: #14252b;
+  overflow: visible;
+}
+.annie .leaf {
+  fill: var(--hair);
+}
+.annie .leaf.lit {
+  fill: var(--hair-lit);
+}
+.annie .leaf.today {
+  fill: var(--live, #ff6b3d);
+}
+.annie .back {
+  fill: var(--hair-back);
+}
+.annie .skin {
+  fill: var(--skin);
+}
+/* her hands and sleeves show against her face and cape */
+.annie .hand {
+  fill: var(--skin);
+  stroke: #eab59c;
+  stroke-width: 2;
+}
+.annie .sleeve {
+  fill: var(--paper-dim);
+  stroke: #b3c6cc;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.annie .paper {
+  fill: var(--paper);
+}
+.annie .paper.dim {
+  fill: var(--paper-dim);
+}
+.annie .dress {
+  fill: #1d4450;
+}
+.annie .boot {
+  fill: #2b5b68;
+}
+.annie .dot {
+  fill: #8fd3df;
+}
+.annie .ink {
+  fill: var(--line);
+}
+.annie .iris {
+  fill: #45a5b7;
+}
+.annie .glint {
+  fill: #fff;
+}
+.annie .blush {
+  fill: #ff9b86;
+  opacity: 0.5;
+}
+.annie .blush.red {
+  fill: #ff7d6e;
+  opacity: 0.75;
+}
+.annie .mouth {
+  fill: #8c3b36;
+}
+.annie .tongue {
+  fill: #ff8f86;
+}
+.annie .white {
+  fill: #fff;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.annie .heart {
+  fill: #ff5b78;
+}
+.annie .gold {
+  fill: #ffcf5c;
+}
+.annie .tear {
+  fill: #7fd3ee;
+}
+.annie .bit {
+  fill: var(--hair);
+}
+.annie .bit.lit {
+  fill: #8fd3df;
+}
+.annie .bit.today {
+  fill: var(--live, #ff6b3d);
+}
+.annie .note {
+  fill: #6fc3d3;
+}
+.annie .flush,
+.annie .gloom,
+.annie .vein,
+.annie .ask,
+.annie .finger {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.annie .finger {
+  stroke: var(--skin);
+  stroke-width: 8;
+}
+.annie .finger.edge {
+  stroke: #eab59c;
+  stroke-width: 12;
+}
+.annie .flush {
+  stroke: #ef6a5c;
+}
+.annie .gloom {
+  stroke: #7c8fb5;
+  opacity: 0.8;
+}
+.annie .vein {
+  stroke: #ff5148;
+  stroke-width: 5;
+}
+.annie .ask {
+  stroke: #6fc3d3;
+  stroke-width: 7;
+}
+.annie .ask-dot {
+  fill: #6fc3d3;
+}
+.annie .puff {
+  fill: #dfe9ec;
+}
+.annie .line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.annie .line.thin {
+  stroke-width: 3.6;
+}
+.annie .ground {
+  fill: #000;
+  opacity: 0.14;
+}
+.annie .band {
+  fill: none;
+  stroke: #8aa0a8;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.annie .cup {
+  fill: #eaf1f2;
+  stroke: #8aa0a8;
+  stroke-width: 4;
+}
+.annie .zzz path {
+  fill: none;
+  stroke: #6fc3d3;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- how she moves: everything folds from the crown, like a week does ---- */
+.annie g,
+.annie .leaf {
+  transform-box: view-box;
+}
+.annie .whole {
+  transform-origin: 120px 286px;
+}
+.annie .head,
+.annie .turn {
+  transform-origin: 120px 186px;
+}
+.annie .head {
+  animation: annie-breathe 3.4s ease-in-out infinite alternate;
+}
+.annie .leaf {
+  transform-origin: 120px 42px;
+  transform: rotate(calc(var(--n) * var(--fan, 0) * 1deg));
+  transition: transform 0.7s var(--spring, ease-out);
+}
+/* Friend.tsx turns this towards the mouse as well. */
+.annie .turn {
+  transform: rotate(var(--tilt, 0deg));
+}
+/* A new face comes in behind a blink. */
+.annie .eyes {
+  transform-origin: 120px 137px;
+  transition: transform 0.13s ease-out;
+}
+.annie.blinks .eyes {
+  transform: scaleY(0.06);
+  transition: transform 0.07s ease-in;
+}
+/* These are drawn around 0,0 in a group of their own. */
+.annie .eye,
+.annie .spin,
+.annie .float,
+.annie .twinkle,
+.annie .hop,
+.annie .fall,
+.annie .slide,
+.annie .splash {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.annie .eye {
+  animation: annie-blink 4.6s infinite;
+}
+.annie .arm.raised {
+  transform-origin: 90px 214px;
+}
+.annie .arm {
+  transform-box: view-box;
+}
+
+.annie.hello .arm.raised {
+  animation: annie-wave 0.5s ease-in-out infinite alternate;
+}
+.annie.happy {
+  --fan: -1.2;
+}
+.annie.happy .whole {
+  animation: annie-bounce 0.62s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.annie.laugh {
+  --fan: -1.6;
+  --tilt: -3deg;
+}
+.annie.laugh .head {
+  animation: annie-giggle 0.16s ease-in-out infinite alternate;
+}
+.annie.love .turn {
+  animation: annie-sway-head 1.5s ease-in-out infinite alternate;
+}
+.annie.wow {
+  --fan: -4.5;
+}
+.annie.cheer {
+  --fan: -3;
+}
+.annie.cheer .whole {
+  animation: annie-jump 0.8s infinite;
+}
+.annie.cheer .arm.raised {
+  animation: annie-wave 0.4s ease-in-out infinite alternate;
+}
+.annie.proud {
+  --tilt: -5deg;
+  --fan: -0.8;
+}
+.annie.wink {
+  --tilt: 6deg;
+}
+.annie.shy {
+  --fan: 1.2;
+  --tilt: 4deg;
+}
+.annie.shy .whole {
+  animation: annie-sway-body 0.9s ease-in-out infinite alternate;
+}
+.annie.peek .fingers {
+  transform-origin: 80px 136px;
+  animation: annie-peek 5s ease-in-out infinite;
+}
+.annie.peek .fingers.far {
+  animation: none;
+}
+.annie.looking .gaze {
+  animation: annie-look 2.6s ease-in-out infinite;
+}
+.annie.confused {
+  --tilt: 8deg;
+  --fan: 0.8;
+}
+.annie.lost {
+  --fan: 1.4;
+  --tilt: -6deg;
+}
+.annie.cry {
+  --fan: 1.8;
+}
+.annie.cry .head {
+  animation: annie-giggle 0.22s ease-in-out infinite alternate;
+}
+.annie.pout {
+  --tilt: -7deg;
+  --fan: 0.6;
+}
+.annie.shock {
+  --fan: -7;
+}
+.annie.shock .whole {
+  animation: annie-jolt 0.5s ease-out, annie-tremble 0.12s linear 0.5s infinite alternate;
+}
+.annie.dizzy {
+  --fan: 1.2;
+}
+.annie.dizzy .head {
+  animation: annie-reel 2.2s linear infinite;
+}
+.annie.asleep .head {
+  animation: annie-doze 3.2s ease-in-out infinite alternate;
+}
+.annie.listening .head {
+  animation: annie-nod var(--beat, 0.56s) ease-in-out infinite alternate;
+}
+.annie.listening .leaf {
+  animation: annie-sway calc(var(--beat, 0.56s) * 2) ease-in-out infinite alternate;
+}
+
+.annie .float {
+  animation: annie-float 2.4s ease-in-out calc(var(--k) * -0.8s) infinite;
+}
+.annie .twinkle {
+  animation: annie-twinkle 1.5s ease-in-out calc(var(--k) * -0.5s) infinite;
+}
+.annie .fall {
+  animation: annie-fall 2.1s linear calc(var(--k) * -0.78s) infinite;
+}
+.annie .hop {
+  animation: annie-hop 0.7s ease-out calc(var(--k) * -0.35s) infinite;
+}
+.annie .slide {
+  animation: annie-slide 2.4s ease-in infinite;
+}
+.annie .splash {
+  animation: annie-splash 0.8s ease-in calc(var(--k) * -0.4s) infinite;
+}
+.annie .stream {
+  animation: annie-stream 0.5s ease-in-out infinite alternate;
+}
+.annie .spin {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: annie-spin 1.6s linear infinite;
+}
+.annie .bob {
+  animation: annie-bob 0.9s ease-in-out infinite alternate;
+}
+.annie .puff {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: annie-puff 2.2s ease-out infinite;
+}
+.annie .orbit {
+  transform-origin: 120px 40px;
+  animation: annie-orbit 1.6s ease-in-out infinite alternate;
+}
+.annie .zzz path {
+  animation: annie-z 3.2s ease-in-out infinite;
+}
+.annie .zzz path + path {
+  animation-delay: 0.5s;
+}
+.annie.still * {
+  animation-play-state: paused;
+}
+@keyframes annie-breathe {
+  to {
+    transform: translateY(2.5px);
+  }
+}
+@keyframes annie-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes annie-wave {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes annie-bounce {
+  from {
+    transform: scale(1.03, 0.965);
+  }
+  to {
+    transform: translateY(-7px) scale(0.99, 1.015);
+  }
+}
+@keyframes annie-jump {
+  0%,
+  100% {
+    transform: scale(1.05, 0.94);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  45% {
+    transform: translateY(-24px) scale(0.98, 1.03);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  88% {
+    transform: none;
+  }
+}
+@keyframes annie-giggle {
+  from {
+    transform: translateY(-1px) rotate(-0.8deg);
+  }
+  to {
+    transform: translateY(3px) rotate(0.8deg);
+  }
+}
+@keyframes annie-sway-head {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes annie-sway-body {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+@keyframes annie-peek {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  70%,
+  92% {
+    transform: translateY(17px) rotate(5deg);
+  }
+}
+@keyframes annie-look {
+  0%,
+  40% {
+    transform: none;
+  }
+  50%,
+  90% {
+    transform: translateX(-6.5px);
+  }
+}
+@keyframes annie-jolt {
+  0% {
+    transform: scale(1.06, 0.9);
+  }
+  45% {
+    transform: translateY(-18px) scale(0.96, 1.05);
+  }
+}
+@keyframes annie-tremble {
+  from {
+    transform: translateX(-1.2px);
+  }
+  to {
+    transform: translateX(1.2px);
+  }
+}
+@keyframes annie-reel {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  25% {
+    transform: translateY(4px);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+  75% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes annie-doze {
+  from {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: rotate(8deg) translateY(3px);
+  }
+}
+@keyframes annie-nod {
+  from {
+    transform: rotate(-3.5deg);
+  }
+  to {
+    transform: rotate(3.5deg) translateY(2px);
+  }
+}
+@keyframes annie-sway {
+  from {
+    transform: rotate(calc(var(--n) * -0.6deg - 1deg));
+  }
+  to {
+    transform: rotate(calc(var(--n) * -1.6deg + 1.5deg));
+  }
+}
+@keyframes annie-float {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.5);
+  }
+  30%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) rotate(14deg);
+  }
+}
+@keyframes annie-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.35);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(20deg);
+  }
+}
+@keyframes annie-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(130px) rotate(400deg);
+  }
+}
+@keyframes annie-hop {
+  from {
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-9px) scale(1.1);
+  }
+}
+@keyframes annie-slide {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.6);
+  }
+  25%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes annie-splash {
+  from {
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes annie-stream {
+  to {
+    transform: translateY(2.5px);
+  }
+}
+@keyframes annie-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes annie-bob {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes annie-puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  35%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(14px) scale(1.15);
+  }
+}
+@keyframes annie-orbit {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes annie-z {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 10px);
+  }
+  40%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -12px);
+  }
+}
+
+/* ---- with something to say, on a page that has nothing else ---- */
+.with-annie {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-top: 26px;
+}
+.with-annie > .annie {
+  flex: none;
+}
+.with-annie h2 {
+  margin-top: 0;
+}
+.with-annie .hint {
+  margin-top: 0;
+}
+.with-annie h2 + .hint {
+  margin-top: 8px;
+}
+.covers > .with-annie {
+  grid-column: 1 / -1;
+}
+@media (max-width: 719px) {
+  .with-annie {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .with-annie > .annie {
+    width: 118px;
+    height: 148px;
+  }
+}
+/* on the edge of the first field */
+.form.door {
+  position: relative;
+}
+.form.door > .annie {
+  position: absolute;
+  right: 26px;
+  bottom: calc(100% - 29px);
+}
+
+/* where a day's picture would be */
+.art-ui.bare {
+  inset: 0;
+  place-items: center;
+  padding: 12px;
+  background: none;
+  cursor: default;
+}
+.bare > .annie {
+  width: min(190px, 78%);
+  height: auto;
+  max-height: 70%;
+  pointer-events: auto;
+}
+/* no need to move where nobody sees it */
+[inert] .annie * {
+  animation-play-state: paused !important;
+}
+
+/* next to the spinning covers, where there's room */
+.surprise > .annie {
+  position: absolute;
+  right: 26px;
+  bottom: 14px;
+}
+@media (max-width: 719px) {
+  .surprise > .annie {
+    display: none;
+  }
+}
+
+/* ---- looking over an edge ---- */
+.annie.friend {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.peep {
+  position: absolute;
+  left: 22px;
+  bottom: 100%;
+  width: var(--size);
+  height: calc(var(--size) * 0.78);
+  /* hearts and stars may leave at the top, but nothing hangs over the edge */
+  clip-path: inset(-40px -40px 0);
+  pointer-events: none;
+}
+.peep .annie {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: 0 100%;
+  transition: translate 0.3s ease-in;
+}
+.peep[data-up] .annie {
+  translate: none;
+  pointer-events: auto;
+  transition: translate 0.55s 0.18s var(--spring, ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .annie * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

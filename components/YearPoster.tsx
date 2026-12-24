@@ -56,7 +56,7 @@ function Preview({ year, items, onClose }: { year: number; items: Item[]; onClos
   const share = () =>
     navigator.share({ files: [made!.file] }).catch((e: Error) => {
       // Closing the share sheet isn't a failure.
-      if (e.name !== 'AbortError') toast('That didn’t work. You can still save the picture.');
+      if (e.name !== 'AbortError') toast('That didn’t work. You can still save the picture.', 'lost');
     });
 
   return (

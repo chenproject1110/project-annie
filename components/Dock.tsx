@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Layers, LibraryBig, Search } from 'lucide-react';
+import { useSettled } from '@/lib/settled';
 import { useSheet } from './Sheet';
 
 const TABS = [
@@ -17,6 +18,7 @@ export function Dock() {
   const pathname = usePathname();
   const router = useRouter();
   const { isOpen, close, leave } = useSheet();
+  const settled = useSettled();
 
   // A show opens over the page you were on, so its link doesn't change the tab.
   const page = useRef(-1);
@@ -38,7 +40,7 @@ export function Dock() {
         <Link
           key={href}
           href={href}
-          prefetch // the whole page, not just its outline, so it's there on tap
+          prefetch={settled} // the whole page, not just its outline, so it's there on tap
           aria-current={i === at ? 'page' : undefined}
           draggable={false}
           onClick={(e) => {

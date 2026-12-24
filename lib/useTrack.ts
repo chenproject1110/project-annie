@@ -29,7 +29,7 @@ export function useTrack() {
       save(show.id, { status, progress, total });
       if (done && old?.status !== 'completed') {
         hapticSuccess();
-        toast(`Finished ${title(show)}`, {
+        toast(`Finished ${title(show)}`, 'cheer', {
           label: 'Undo',
           run: () => (old ? save(show.id, old) : remove(show.id)),
         });
@@ -45,7 +45,7 @@ export function useTrack() {
       save(show.id, { status, total, ...(status === 'completed' && total ? { progress: total } : {}) });
       if (status === 'completed') hapticSuccess();
       else hapticMedium();
-      if (!old) toast(status === 'planning' ? `${title(show)} is on your plan` : `Added ${title(show)}`);
+      if (!old) toast(status === 'planning' ? `${title(show)} is on your plan` : `Added ${title(show)}`, status === 'planning' ? 'wink' : 'happy');
     },
     [entries, save, title],
   );
@@ -55,7 +55,7 @@ export function useTrack() {
       const old = entries[show.id];
       if (!old) return;
       remove(show.id);
-      toast(`Removed ${title(show)}`, { label: 'Undo', run: () => save(show.id, old) });
+      toast(`Removed ${title(show)}`, 'cry', { label: 'Undo', run: () => save(show.id, old) });
     },
     [entries, remove, save, title],
   );

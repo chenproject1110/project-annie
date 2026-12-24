@@ -205,7 +205,7 @@ function NewPerson({ made, onMade, onDone }: NewPersonProps) {
       const { person, named } = await call<{ person: Person; named: boolean }>('', 'POST', { name, email, password });
       hapticMedium();
       onMade(person, { name: name.trim(), email: person.email, password });
-      if (!named) toast('The account is there, but the name didn’t save. They can add it in their library.');
+      if (!named) toast('The account is there, but the name didn’t save. They can add it in their library.', 'confused');
       setName('');
       setEmail('');
       setPassword(makePassword());
@@ -275,7 +275,7 @@ function PassOn({ pass, line, onDone }: { pass: Pass; line: string; onDone: () =
       .writeText(`Your ANNIE account\n${location.origin}/login\nEmail: ${pass.email}\nPassword: ${pass.password}`)
       .then(
         () => setCopied(true),
-        () => toast('This browser won’t let ANNIE copy. Select it by hand.'),
+        () => toast('This browser won’t let ANNIE copy. Select it by hand.', 'confused'),
       );
   return (
     <div className="pass" role="status">
@@ -328,7 +328,7 @@ function Row({ person: p, me, onChange, onGone }: RowProps) {
     try {
       await job();
     } catch (e) {
-      toast((e as Error).message);
+      toast((e as Error).message, 'lost');
     } finally {
       setBusy(false);
     }
@@ -346,7 +346,7 @@ function Row({ person: p, me, onChange, onGone }: RowProps) {
     run(async () => {
       await call(`/${p.id}`, 'DELETE');
       hapticMedium();
-      toast(`${name}’s account is gone`);
+      toast(`${name}’s account is gone`, 'lost');
       // Fold up first, so the ones below have a steady place to glide from.
       setOpen(false);
       setTimeout(onGone, 320);

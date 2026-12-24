@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UploadCloud, Download, LogIn, Settings, UserRound, UsersRound } from 'lucide-react';
+import { UploadCloud, Download, LogIn, LogOut, Settings, UserRound, UsersRound } from 'lucide-react';
 import { useList } from '@/context/ListContext';
 import { useAdmin } from '@/lib/useAdmin';
+import { useLeave } from '@/lib/useLeave';
 import { Keep } from './Keep';
 import { Mark } from './Mark';
 import { ThemePick, TitlesPick, ZonePick } from './PrefPicks';
@@ -13,6 +14,7 @@ import { ThemePick, TitlesPick, ZonePick } from './PrefPicks';
 export function TopBar() {
   const { user, ready, unreachable, spare, moveToAccount } = useList();
   const admin = useAdmin();
+  const leave = useLeave();
   const [open, setOpen] = useState(false);
   const pop = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLButtonElement>(null);
@@ -110,6 +112,18 @@ export function TopBar() {
               <Link href="/settings" className="row">
                 <Settings size={21} /> All settings
               </Link>
+              {user && (
+                <button
+                  type="button"
+                  className="row"
+                  onClick={() => {
+                    setOpen(false);
+                    leave();
+                  }}
+                >
+                  <LogOut size={21} /> Sign out
+                </button>
+              )}
             </div>
           </div>
         )}

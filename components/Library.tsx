@@ -13,6 +13,7 @@ import { useList, type Status } from '@/context/ListContext';
 import { useTitle } from '@/context/PrefsContext';
 import { Blank } from './Blank';
 import { Covers } from './Cover';
+import { WithAnnie } from './Friend';
 import { Fold, Keep } from './Keep';
 import { Menu } from './Menu';
 import { Resume } from './Resume';
@@ -132,18 +133,20 @@ function Notice({ show, children, action }: { show: boolean; children: ReactNode
 function Empty() {
   return (
     <section>
-      <h2>Nothing here yet</h2>
-      <p className="hint">
-        Add a show from this week’s schedule or any season and it lands here, along with how far you’ve got.
-      </p>
-      <div className="chips mt-5">
-        <Link href="/" className="btn">
-          See this week
-        </Link>
-        <Link href="/import" className="btn soft">
-          Import from AniList or MyAnimeList
-        </Link>
-      </div>
+      <WithAnnie mood="hello" size={168}>
+        <h2>Nothing here yet</h2>
+        <p className="hint">
+          Add a show from this week’s schedule or any season and it lands here, along with how far you’ve got.
+        </p>
+        <div className="chips mt-5">
+          <Link href="/" className="btn">
+            See this week
+          </Link>
+          <Link href="/import" className="btn soft">
+            Import from AniList or MyAnimeList
+          </Link>
+        </div>
+      </WithAnnie>
     </section>
   );
 }
@@ -177,7 +180,7 @@ function Name() {
         const ok = await rename(next);
         setBusy(false);
         if (ok) setDraft(null);
-        else toast('Your name didn’t save. Check your connection and try again.');
+        else toast('Your name didn’t save. Check your connection and try again.', 'lost');
       }}
     >
       <input

@@ -6,6 +6,7 @@ import type { Airing, Week } from '@/lib/week';
 import type { Show } from '@/lib/anilist';
 import { arrival } from '@/lib/arrival';
 import { clamp } from '@/lib/motion';
+import { useSettled } from '@/lib/settled';
 import { ago, clock, dateIn, weekBounds } from '@/lib/time';
 import { tint } from '@/lib/tint';
 import { useFold } from '@/lib/useFold';
@@ -17,6 +18,7 @@ import { useWalk } from '@/lib/useWalk';
 import { usePrefs, useTitle } from '@/context/PrefsContext';
 import { useList } from '@/context/ListContext';
 import { Keep } from './Keep';
+import { Friend } from './Friend';
 import { Seg } from './Seg';
 import { preload, useSheet } from './Sheet';
 import { ShowArt } from './ShowArt';
@@ -43,8 +45,10 @@ const SCOPES = [
   { id: 'mine', label: 'My list' },
 ] as const;
 
+/** On a phone, or a window that would leave no room for the titles. The same words are in globals.css. */
+const STACKED = '(max-width: 719px), (max-width: 999px) and (min-height: 760px)';
 const shape = (w: number, h: number) => {
-  const v = innerWidth < 720;
+  const v = matchMedia(STACKED).matches;
   return v
     ? { v, gap: 6, n: clamp(h * 0.074, 44, 56), aw: w * 0.4 }
     : { v, gap: 10, n: clamp(w * 0.066, 68, 116), aw: h * 0.72 };
@@ -209,6 +213,7 @@ const Day = memo(function Day({ index, from, list, now, today, mine, ready, onFo
   const title = useTitle();
   const { open, isOpen } = useSheet();
   const art = useRef<HTMLDivElement>(null);
+  const settled = useSettled();
   const [picked, setPicked] = useState(() => (arrival.back ? left.get(index) : null) ?? null);
   useEffect(() => {
     if (picked) left.set(index, picked);
@@ -276,8 +281,15 @@ const Day = memo(function Day({ index, from, list, now, today, mine, ready, onFo
       onClick={(e) => e.target === e.currentTarget && onFocusDay(index)}
     >
       <div ref={art} className="art" data-show={cur?.show.id} onClick={() => cur && openShow(cur.show)}>
-        {cur && <ShowArt show={cur.show} />}
-        <div className="art-ui">{cur && <ArtAction airing={cur} now={now} name={title(cur.show)} />}</div>
+        {cur && (today || settled) && <ShowArt show={cur.show} first={today} />}
+        <div className={`art-ui${cur ? '' : ' bare'}`}>
+          {cur ? (
+            <ArtAction airing={cur} now={now} name={title(cur.show)} />
+          ) : (
+            // Nothing on, so Annie has the place of the picture.
+            <Friend mood={mine && !ready ? 'looking' : 'asleep'} size={190} />
+          )}
+        </div>
       </div>
 
       <div className="pane">

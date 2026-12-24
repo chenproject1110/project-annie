@@ -7,12 +7,14 @@ import { anilistQuery, synopsisOf, type Show } from '@/lib/anilist';
 import { formatMediaFormat } from '@/lib/anilist-detail';
 import { hapticLight, hapticMedium } from '@/lib/haptics';
 import { clamp, drag, Springs } from '@/lib/motion';
+import { pic } from '@/lib/pic';
 import { artOf } from '@/lib/sharpen';
 import { readSkipped, setSkipped } from '@/lib/skipped';
 import { tint } from '@/lib/tint';
 import { useArt } from '@/lib/useArt';
 import { useList } from '@/context/ListContext';
 import { useTitle } from '@/context/PrefsContext';
+import { Friend } from './Friend';
 import { Keep } from './Keep';
 import { preload, useSheet } from './Sheet';
 import { STATUS } from './status';
@@ -342,11 +344,12 @@ function End({ planned, names, skipped, onAgain }: EndProps) {
   const fan = useMemo(() => planned.slice(-5), [planned]);
   return (
     <>
+      <Friend mood={names.length ? 'cheer' : 'proud'} size={124} />
       {fan.length > 0 && (
         <span className="fan" aria-hidden>
           {fan.map((s) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={s.id} src={s.cover.replace('/cover/large/', '/cover/medium/')} alt="" draggable={false} />
+            <img key={s.id} src={pic(s.cover, 256)} alt="" draggable={false} />
           ))}
         </span>
       )}

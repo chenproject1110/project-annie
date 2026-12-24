@@ -90,7 +90,7 @@ function writeDevice(entries: Entries) {
     if (Object.keys(entries).length) localStorage.setItem(DEVICE, JSON.stringify(entries));
     else localStorage.removeItem(DEVICE);
   } catch {
-    toast('This browser is blocking storage, so your list won’t be kept.');
+    toast('This browser is blocking storage, so your list won’t be kept.', 'lost');
   }
 }
 
@@ -284,8 +284,8 @@ export function ListProvider({ children }: { children: ReactNode }) {
         if (job.before) next[id] = job.before;
         else delete next[id];
         put(next);
-        if (e.message === '401') toast('You’ve been signed out. Sign in again to save.');
-        else toast('That didn’t save.', { label: 'Try again', run: () => saveRef.current(id, job.patch) });
+        if (e.message === '401') toast('You’ve been signed out. Sign in again to save.', 'confused');
+        else toast('That didn’t save.', 'lost', { label: 'Try again', run: () => saveRef.current(id, job.patch) });
       });
     },
     [put],
@@ -321,7 +321,7 @@ export function ListProvider({ children }: { children: ReactNode }) {
       if (!account.current) return;
       send(id, { status: null }).catch(() => {
         put({ ...now.current, [id]: old });
-        toast('Couldn’t remove that. Check your connection.');
+        toast('Couldn’t remove that. Check your connection.', 'lost');
       });
     },
     [put],
@@ -382,9 +382,9 @@ export function ListProvider({ children }: { children: ReactNode }) {
       }
       writeDevice({});
       reload();
-      toast(`Moved ${list.length} ${list.length === 1 ? 'show' : 'shows'} to your account`);
+      toast(`Moved ${list.length} ${list.length === 1 ? 'show' : 'shows'} to your account`, 'cheer');
     } catch {
-      toast('Couldn’t move them over. They’re still safe on this device.');
+      toast('Couldn’t move them over. They’re still safe on this device.', 'lost');
     }
   }, [importList, reload]);
 

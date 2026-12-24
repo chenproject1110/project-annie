@@ -8,6 +8,7 @@ import { fetchRecommendationsForIds, hasRoom, toShow, type EntityHit, type Show 
 import { arrival } from '@/lib/arrival';
 import { isCalled } from '@/lib/fuzzy';
 import { MOOD_PICKS, readMood, toggleMood, type MoodSearch } from '@/lib/moods';
+import { useSettled } from '@/lib/settled';
 import { deal, fillHats } from '@/lib/surprise';
 import type { Catalogue } from '@/lib/catalogue';
 import { useCatalogue } from '@/lib/useCatalogue';
@@ -16,7 +17,9 @@ import { useList } from '@/context/ListContext';
 import { useTitle } from '@/context/PrefsContext';
 import { Blank } from './Blank';
 import { Covers } from './Cover';
+import { WithAnnie } from './Friend';
 import { Fold, Keep } from './Keep';
+import { RadioDoor } from './RadioDoor';
 import { Rail } from './Rail';
 import { Shelf } from './Shelf';
 import { hasSurprise, Surprise } from './Surprise';
@@ -33,7 +36,9 @@ export function Explore(shelves: ExploreProps) {
   const mood = useMemo(() => readMood(q), [q]);
   // "Dark" could be a mood or a title, so one word is looked up as both.
   const { results, failed, waiting } = useSearch(mood && /\s/.test(q) ? '' : q);
-  const catalogue = useCatalogue(); // on its way before the first letter
+  // On its way before the first letter, but after the page itself.
+  const settled = useSettled();
+  const catalogue = useCatalogue(settled || !!q);
   const { entries, ready } = useList();
   const input = useRef<HTMLInputElement>(null);
   /** How often Surprise me was pressed. Null while it's put away. */
@@ -126,6 +131,7 @@ export function Explore(shelves: ExploreProps) {
             <Fold show={turn !== null}>
               <Surprise turn={turn ?? 0} onClose={() => setTurn(null)} />
             </Fold>
+            <RadioDoor />
             <Shelves {...shelves} />
           </div>
         ) : results ? (
@@ -240,7 +246,9 @@ function Found({ results: r, failed, waiting }: { results: Results; failed: bool
         </p>
       </Fold>
       <Fold show={none}>
-        <p className="hint mt-8">Nothing is called “{r.q}”, or anything close to it. Try fewer letters.</p>
+        <WithAnnie mood="confused">
+          <p className="hint">Nothing is called “{r.q}”, or anything close to it. Try fewer letters.</p>
+        </WithAnnie>
       </Fold>
       <Fold show={r.guessed}>
         <p className="hint mt-8">Nothing is called “{r.q}”. These are the closest.</p>
@@ -355,7 +363,7 @@ function Shelves({ trending, favourites }: ExploreProps) {
       {seed && (!fresh || fresh.length > 0) && (
         <Shelf title="Recommended for you" note="from what’s on your list" shows={fresh} />
       )}
-      {trending.length > 0 && <Shelf title="Trending now" shows={trending} />}
+      {trending.length > 0 && <Shelf title="Trending now" shows={trending} first />}
       {favourites.length > 0 && (
         <Shelf title="All-time favourites" shows={favourites} line={(s) => [s.year, s.studio].filter(Boolean).join(', ')} />
       )}

@@ -2,13 +2,12 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useList } from '@/context/ListContext';
 import { usePrefs } from '@/context/PrefsContext';
 import { useAdmin } from '@/lib/useAdmin';
+import { useLeave } from '@/lib/useLeave';
 import { ChangePassword } from './ChangePassword';
 import { ThemePick, TitlesPick, ZonePick } from './PrefPicks';
-import { toast } from './Toaster';
 
 function Row({ name, about, children }: { name: string; about?: ReactNode; children: ReactNode }) {
   return (
@@ -37,17 +36,9 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
 
 export function SettingsList() {
   const { minimal, spoilerSafe, setPrefs } = usePrefs();
-  const { user, unreachable, signOut } = useList();
+  const { user, unreachable } = useList();
   const admin = useAdmin();
-  const router = useRouter();
-  const leave = () =>
-    signOut().then(
-      () => {
-        toast('Signed out');
-        router.push('/');
-      },
-      () => toast('Couldn’t sign out. Try again.'),
-    );
+  const leave = useLeave();
 
   return (
     <>
@@ -110,7 +101,7 @@ export function SettingsList() {
         <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer" className="link">
           AnimeThemes
         </a>{' '}
-        and MyAnimeList. Misspelled searches are sorted out by{' '}
+        and MyAnimeList. Radio plays from YouTube. Misspelled searches are sorted out by{' '}
         <a href="https://kitsu.io" target="_blank" rel="noopener noreferrer" className="link">
           Kitsu
         </a>

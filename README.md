@@ -95,9 +95,13 @@ open [http://localhost:3001](http://localhost:3001).
 │   ├── Week.tsx, Ranks.tsx  # The folding week and top lists, both on lib/useFold.ts
 │   ├── Pages.tsx         # The glide from one page to the next
 │   ├── Keep.tsx          # Lets things leave the page as smoothly as they came
-│   ├── Intro.tsx         # The opening
+│   ├── Intro.tsx         # The opening, on whichever page comes first
 │   ├── Sheet.tsx         # Opens a show out of its artwork, and lands it in the next page's Back button
 │   ├── BackLink.tsx      # That Back button
+│   ├── Radio.tsx         # Openings and endings, seven at a time, from lib/radio.ts
+│   ├── RadioScreen.tsx   # Its video: over the open leaf, or in a corner of any other page
+│   ├── Annie.tsx         # Annie herself, in nineteen moods
+│   ├── Friend.tsx        # Annie on a page: looks at the mouse, minds being poked, peeps over edges
 │   ├── Surprise.tsx      # The spinning covers
 │   ├── Year.tsx          # A year as four folding seasons
 │   ├── YearPoster.tsx    # The same year as a picture, drawn by lib/poster.ts
@@ -114,7 +118,7 @@ open [http://localhost:3001](http://localhost:3001).
 
 ## APIs
 
-The app integrates five external services:
+The app integrates six external services:
 
 ### AniList GraphQL API
 - **Endpoint:** `https://graphql.anilist.co`
@@ -127,6 +131,10 @@ The app integrates five external services:
 - **Limit:** 30 questions a minute per connection for now, normally 90. So the 3,000 best-known titles come
   from `/api/titles`, which asks AniList once a day, and searching those (`lib/fuzzy.ts`) asks it nothing.
   `lib/titles.json` is the copy to fall back on. `lib/everything.ts` brings up to 200 works in one question.
+- **Covers:** AniList's are PNG files of up to 700 KB. `lib/pic.ts` asks Netlify's image service (or Next, on
+  your own PC) for small WebP copies, and falls back to AniList's own. They count as Netlify bandwidth.
+- **Loading:** on the first page you open, whatever is in sight comes first and everything else waits for it
+  (`lib/settled.ts`).
 
 ### Kitsu API
 - **Endpoint:** `https://kitsu.io/api/edge`
@@ -134,6 +142,16 @@ The app integrates five external services:
 - **Used for:** Finding what a misspelled search meant. AniList needs the exact
   spelling; Kitsu doesn't, and it knows each show's AniList id
 - **Client:** `lib/useSearch.ts`
+
+### YouTube player
+- **Address:** `https://www.youtube.com/iframe_api`, only loaded once the radio is opened
+- **Auth:** None
+- **Used for:** Playing the radio's songs. The video has to stay visible and at least 200 px high, which
+  is why it follows you around in a corner
+- **Songs:** `lib/songs.json`, one per line: AniList id, `OP` or `ED`, which one, title, artist, and one or
+  two YouTube ids. Full versions from official channels first, the TV version where there's nothing longer.
+  New songs are added by hand
+- **Client:** `lib/radio.ts`
 
 ### AnimeThemes API
 - **Endpoint:** `https://api.animethemes.moe`

@@ -28,14 +28,18 @@ interface Shape {
   n: number;
   /** How wide the artwork is, if there's room beside the text. */
   aw: number;
+  /** How high it is, if it doesn't go all the way down. */
+  ah?: number;
+  /** The artwork may take more than half of the leaf. */
+  big?: boolean;
 }
 
 /** Which leaf was open when the page was left, for coming back to it. */
 const left = new Map<string, number>();
 
 interface FoldOptions {
-  /** Tells one row from another. */
-  name: string;
+  /** Tells one row from another, to come back to the same leaf. Without a name, `start` decides. */
+  name?: string;
   count: number;
   /** The leaves are on the page. */
   ready: boolean;
@@ -43,12 +47,14 @@ interface FoldOptions {
   start: number;
   /** Must not change between renders. */
   shape: (w: number, h: number) => Shape;
+  /** Says which leaf is open once they've come to rest, and null when they start to turn. */
+  onRest?: (i: number | null) => void;
 }
 
-export function useFold(root: RefObject<HTMLElement>, { name, count, ready, start, shape }: FoldOptions) {
-  const again = useRef(arrival.back ? left.get(name) : undefined);
+export function useFold(root: RefObject<HTMLElement>, { name, count, ready, start, shape, onRest }: FoldOptions) {
+  const again = useRef(name && arrival.back ? left.get(name) : undefined);
   const parts = useRef<Part[]>([]);
-  const size = useRef({ v: false, gap: 0, n: 0, wide: 0, fw: 0, fh: 0, aw: 0 });
+  const size = useRef({ v: false, gap: 0, n: 0, wide: 0, fw: 0, fh: 0, aw: 0, ah: 0 });
   const last = count - 1;
 
   /**
@@ -71,7 +77,7 @@ export function useFold(root: RefObject<HTMLElement>, { name, count, ready, star
             ? `inset(0 0 ${G.fh - w}px 0 round ${r}px)`
             : `inset(0 ${G.fw - w}px 0 0 round ${r}px)`;
           o.art.style.transform = G.v
-            ? `translate3d(0,${lerp((G.n - G.fh) / 2, 0, t)}px,0)`
+            ? `translate3d(0,${lerp((G.n - G.ah) / 2, 0, t)}px,0)`
             : `translate3d(${lerp((G.n + G.aw) / 2 - G.fw, 0, t)}px,0,0)`;
           const p = String(smooth(0.45, 0.95, t));
           o.pane.style.opacity = p;
@@ -97,10 +103,24 @@ export function useFold(root: RefObject<HTMLElement>, { name, count, ready, star
   const spring = useRef<Springs<{ f: number }>>();
   const draw = useRef(layout);
   draw.current = layout;
+  const rest = useRef(onRest);
+  rest.current = onRest;
+  const resting = useRef<number | null>(null);
   if (!spring.current) {
     spring.current = new Springs(
       { f: 0 },
-      { response: 0.46, damping: 0.88, eps: 0.0006, on: ({ f }) => draw.current(f) },
+      {
+        response: 0.46,
+        damping: 0.88,
+        eps: 0.0006,
+        on: ({ f }) => {
+          draw.current(f);
+          const i = Number.isInteger(f) ? f : null;
+          if (i === resting.current) return;
+          resting.current = i;
+          rest.current?.(i);
+        },
+      },
     );
   }
   const focus = spring.current;
@@ -119,14 +139,17 @@ export function useFold(root: RefObject<HTMLElement>, { name, count, ready, star
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
-      const { v, gap, n, aw } = shape(w, h);
+      const { v, gap, n, aw, ah, big } = shape(w, h);
       const wide = (v ? h : w) - last * (n + gap);
-      const G = { v, gap, n, wide, fw: v ? w : wide, fh: v ? wide : h, aw: v ? aw : Math.min(aw, wide * (wide < 620 ? 0.47 : 0.54)) };
+      const fh = v ? wide : h;
+      const room = v || big ? aw : Math.min(aw, wide * (wide < 620 ? 0.47 : 0.54));
+      const G = { v, gap, n, wide, fw: v ? w : wide, fh, aw: room, ah: ah ?? fh };
       size.current = G;
       el.classList.toggle('v', v);
       el.style.setProperty('--fw', `${G.fw}px`);
       el.style.setProperty('--fh', `${G.fh}px`);
       el.style.setProperty('--aw', `${G.aw}px`);
+      el.style.setProperty('--ah', `${G.ah}px`);
       el.style.setProperty('--n', `${n}px`);
       for (const o of parts.current) o.t = -1;
       layout(focus.v.f);
@@ -146,7 +169,7 @@ export function useFold(root: RefObject<HTMLElement>, { name, count, ready, star
 
   useEffect(
     () => () => {
-      left.set(name, Math.round(focus.t.f));
+      if (name) left.set(name, Math.round(focus.t.f));
       focus.stop();
     },
     [focus, name],

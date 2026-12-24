@@ -1,5 +1,6 @@
 import type { Entries } from '@/context/ListContext';
 import type { Catalogue, Title } from './catalogue';
+import { pic } from './pic';
 
 /** Where a surprise comes from. */
 export type From = 'any' | 'taste' | 'plan';
@@ -67,7 +68,7 @@ const FRESH = 4;
 /** How long to wait for those once the one it lands on is here. */
 const PATIENCE = 1500;
 
-export const small = (t: Title) => t.cover.replace('/cover/large/', '/cover/medium/');
+export const small = (t: Title) => pic(t.cover, 256);
 
 export interface Spin {
   next: Title;
@@ -118,7 +119,7 @@ export function deal(from: From, hat: Hat | undefined): Spin | null {
     ).then(() => done());
   });
   const ready = landing.then(() => Promise.race([enough, new Promise((late) => setTimeout(late, PATIENCE))]));
-  ready.then(() => load(next.cover));
+  ready.then(() => load(pic(next.cover)));
 
   const passing = () => {
     const mix = [...here].filter((t) => t !== next).sort(() => Math.random() - 0.5);

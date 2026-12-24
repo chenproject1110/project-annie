@@ -7,11 +7,13 @@ import { formatMediaFormat } from '@/lib/anilist-detail';
 import type { Title } from '@/lib/catalogue';
 import { hapticLight } from '@/lib/haptics';
 import { Springs } from '@/lib/motion';
+import { pic } from '@/lib/pic';
 import { deal, fillHats, small, take, type From } from '@/lib/surprise';
 import { tint } from '@/lib/tint';
 import { useCatalogue } from '@/lib/useCatalogue';
 import { useTrack } from '@/lib/useTrack';
 import { useTitle } from '@/context/PrefsContext';
+import { Friend } from './Friend';
 import { Keep } from './Keep';
 import { Seg } from './Seg';
 import { preload, useSheet } from './Sheet';
@@ -168,7 +170,7 @@ export function Surprise({ turn, onClose }: { turn: number; onClose: () => void 
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={key}
-              src={stop ? show.cover : small(show)}
+              src={stop ? pic(show.cover) : small(show)}
               // Until the sharp one is here.
               style={stop ? { backgroundImage: `url("${small(show)}")` } : undefined}
               alt=""
@@ -235,6 +237,8 @@ export function Surprise({ turn, onClose }: { turn: number; onClose: () => void 
           </Keep>
         </div>
       </div>
+
+      <Friend mood={pick ? 'wow' : 'looking'} size={104} />
 
       <button
         type="button"

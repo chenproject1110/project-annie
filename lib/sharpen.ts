@@ -1,4 +1,5 @@
 import type { Show } from './anilist';
+import { pic } from './pic';
 
 /**
  * AniList keeps some covers only as a 230 px thumbnail, which is a blur at the size
@@ -160,24 +161,31 @@ async function build(show: Show): Promise<string | null> {
 }
 
 const made = new Map<number, string>();
-const making = new Map<number, Promise<string>>();
+const making = new Map<number, Promise<unknown>>();
 
 /** The best picture there is right now. */
-export const artOf = (show: Show) => made.get(show.id) ?? show.cover;
+export const artOf = (show: Show) => made.get(show.id) ?? pic(show.cover);
+/** The same one as it came, for making another picture out of it. */
+export const originalOf = (show: Show) => made.get(show.id) ?? show.cover;
+
+/** Whether an <img> is showing this show's artwork, in any size. */
+export const isArtOf = ({ src }: HTMLImageElement, show: Show) =>
+  [show.cover, pic(show.cover), artOf(show)].some((url) => new URL(url, location.href).href === src);
 
 /** AniList files a cover under /large/ whenever it has one. */
 export const isSoft = (show: Show) => show.cover.includes('/cover/medium/');
 
 /** A sharper picture if one can be found, otherwise the cover as it is. */
-export function sharpen(show: Show): Promise<string> {
+export function sharpen(show: Show): Promise<unknown> {
   let p = making.get(show.id);
   if (!p) {
     p = build(show).then(
       (url) => {
         if (url) made.set(show.id, url);
-        return url ?? show.cover;
       },
-      () => show.cover,
+      () => {
+        /* the cover will do */
+      },
     );
     making.set(show.id, p);
   }

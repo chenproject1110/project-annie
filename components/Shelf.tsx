@@ -12,12 +12,14 @@ interface ShelfProps {
   /** Undefined while they're loading. */
   shows?: Show[];
   link?: { label: string; href: string };
+  /** The first one on its page, so its covers don't wait. */
+  first?: boolean;
   /** The line under each title. */
   line?: (s: Show) => ReactNode;
 }
 
 /** A heading and a sideways row of covers. */
-export function Shelf({ title, note, shows, link, line = (s) => s.studio }: ShelfProps) {
+export function Shelf({ title, note, shows, link, first, line = (s) => s.studio }: ShelfProps) {
   return (
     <section>
       <h2>
@@ -35,8 +37,8 @@ export function Shelf({ title, note, shows, link, line = (s) => s.studio }: Shel
         {shows ? (
           <div key="shows">
             <Rail>
-              {shows.map((s) => (
-                <Tile key={s.id} show={s} note={line(s)} />
+              {shows.map((s, i) => (
+                <Tile key={s.id} show={s} note={line(s)} place={first ? i : undefined} />
               ))}
             </Rail>
           </div>

@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import type { Ranked } from '@/lib/home';
 import { clamp } from '@/lib/motion';
+import { pic } from '@/lib/pic';
+import { useSettled } from '@/lib/settled';
 import { tint } from '@/lib/tint';
 import { useFold } from '@/lib/useFold';
 import { useHover } from '@/lib/useHover';
@@ -39,6 +41,7 @@ function Place({ show, rank, onOpen }: { show: Ranked; rank: number; onOpen: () 
   const { entries, setStatus } = useTrack();
   const art = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  const settled = useSettled();
   const entry = entries[show.id];
   const S = entry && STATUS[entry.status];
   const openShow = () => open(show, art.current, art.current!.closest<HTMLElement>('.leaf'));
@@ -53,8 +56,10 @@ function Place({ show, rank, onOpen }: { show: Ranked; rank: number; onOpen: () 
       onClick={(e) => e.target === e.currentTarget && onOpen()}
     >
       <div ref={art} className="art" data-show={show.id} onClick={openShow}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="on" src={show.cover} alt="" loading={near ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        {settled && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="on" src={pic(show.cover)} alt="" loading={near ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        )}
       </div>
       <div className="pane">
         <header>

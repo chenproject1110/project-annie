@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Upload } from 'lucide-react';
 import { fetchAniListUserList, resolveMalIds, type ImportEntry } from '@/lib/anilist';
 import { useList } from '@/context/ListContext';
+import { WithAnnie } from './Friend';
 import { Seg } from './Seg';
 
 const SOURCES = [
@@ -86,16 +87,16 @@ export function ImportForm() {
 
   if (done) {
     return (
-      <div className="form">
+      <WithAnnie mood="cheer" size={150}>
         <p role="status">
           {done.count} {done.count === 1 ? 'show is' : 'shows are'} now in your library
           {user ? '' : ', saved on this device'}.
           {done.missed > 0 && ` ${done.missed} couldn’t be found on AniList.`}
         </p>
-        <Link href="/profile" className="btn">
+        <Link href="/profile" className="btn mt-6">
           Open library
         </Link>
-      </div>
+      </WithAnnie>
     );
   }
 

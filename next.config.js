@@ -53,6 +53,13 @@
 const nextConfig = {
   // `npm run fast` builds next to the dev server instead of on top of it.
   distDir: process.env.ANNIE_DIST || '.next',
+  // The sizes lib/pic.ts asks for.
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 's4.anilist.co', pathname: '/file/anilistcdn/**' }],
+    imageSizes: [256, 384, 460],
+    deviceSizes: [640],
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+  },
   experimental: {
     // Keep visited routes warm in the client router cache so back/forward and
     // re-taps feel instant instead of refetching every time.
