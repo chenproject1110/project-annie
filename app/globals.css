@@ -44,7 +44,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    color-scheme: dark;
+    color-scheme: only dark; /* "only": the browser isn't to change it any further */
     --ground: #0a1013;
     --surface: #141c20;
     --ink: #eaf1f2;
@@ -58,8 +58,11 @@
   }
 }
 
+:root[data-theme='light'] {
+  color-scheme: only light;
+}
 :root[data-theme='dark'] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --ground: #0a1013;
   --surface: #141c20;
   --ink: #eaf1f2;
@@ -3289,15 +3292,16 @@ img {
     }
   }
   @keyframes said {
+    /* only while there's room for all of it */
     0%,
-    4%,
-    94%,
+    7%,
+    82%,
     100% {
       opacity: 0;
-      transform: translateX(14px);
+      transform: translateX(-6px);
     }
-    15%,
-    84% {
+    16%,
+    75% {
       opacity: 1;
       transform: none;
     }

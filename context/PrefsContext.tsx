@@ -42,8 +42,13 @@ const TITLES = 'annie_titles';
  * Runs before first paint so the page never flashes the wrong theme. It reads the cookies as well:
  * the first read holds up the page, which is quick now, but took up to a second with dozens of
  * covers on their way.
+ *
+ * Some browsers, like Samsung's, repaint light pages for the phone's dark mode while telling the page
+ * it's light: Annie's face went brown. White that comes out dark gives them away, and then Auto means our own dark design. The
+ * color-scheme tag's "only" stops them from repainting that too. The tag is made here and not in the
+ * layout, where React would keep adding one of its own.
  */
-export const prefsScript = `(function(){try{document.cookie;var d=document.documentElement,t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t;var s=localStorage.getItem('${SETTINGS}');if(s&&JSON.parse(s).minimal)d.classList.add('minimal')}catch(e){}})()`;
+export const prefsScript = `(function(){try{document.cookie;var d=document.documentElement,t;try{t=localStorage.getItem('${THEME}')}catch(e){}var i=document.createElement('i');i.style.cssText='display:none;color-scheme:light;background-color:canvas';d.appendChild(i);if(/^rgb\\(\\d\\d?,/.test(getComputedStyle(i).backgroundColor))d.dataset.repaints='';d.removeChild(i);if(t!=='light'&&t!=='dark')t='repaints'in d.dataset?'dark':'';if(t)d.dataset.theme=t;var m=document.createElement('meta');m.name='color-scheme';m.content=t?'only '+t:'light dark';document.head.appendChild(m);var s=localStorage.getItem('${SETTINGS}');if(s&&JSON.parse(s).minimal)d.classList.add('minimal')}catch(e){}})()`;
 
 function read(): Prefs {
   const p = { ...DEFAULTS };
@@ -61,10 +66,19 @@ function read(): Prefs {
   return p;
 }
 
+/** The theme on the page, and in the tag that keeps a browser from repainting it for the phone's dark mode. */
+function wear(chosen: Prefs['theme']) {
+  const root = document.documentElement;
+  const theme = chosen || ('repaints' in root.dataset ? 'dark' : '');
+  if (theme) root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  const tag = document.querySelector<HTMLMetaElement>('meta[name=color-scheme]');
+  if (tag) tag.content = theme ? `only ${theme}` : 'light dark';
+}
+
 function write(p: Prefs) {
   const root = document.documentElement;
-  if (p.theme) root.dataset.theme = p.theme;
-  else delete root.dataset.theme;
+  wear(p.theme);
   root.classList.toggle('minimal', p.minimal);
   try {
     if (p.theme) localStorage.setItem(THEME, p.theme);
